@@ -16,7 +16,7 @@
       --blue-dark: #006bd7;
       --danger: #c93f45;
       --radius: 18px;
-      font-family: "Source Han Sans CN", "Source Han Sans SC", "Source Han Sans", sans-serif;
+      font-family: "Source Han Sans CN";
     }
 
     * { box-sizing: border-box; }
@@ -201,7 +201,7 @@
 
     .bulk-textarea {
       min-height: 172px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: "Source Han Sans CN";
       font-size: 13px;
     }
 
@@ -1565,12 +1565,12 @@
       }
 
       function setFont(ctx, weight, size) {
-        ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif`;
+        ctx.font = `${weight} ${size}px "Source Han Sans CN"`;
         ctx.letterSpacing = '0px';
       }
 
       function setMessageFont(ctx, size) {
-        ctx.font = `300 ${size}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.font = `300 ${size}px "Source Han Sans CN"`;
         ctx.letterSpacing = '0.21px';
       }
 
@@ -1580,7 +1580,7 @@
 
       function setContactNameFont(ctx, weight, size, value) {
         if (containsEmoji(value)) {
-          ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+          ctx.font = `${size}px "Source Han Sans CN"`;
           ctx.letterSpacing = '0px';
         } else {
           setFont(ctx, weight, size);
