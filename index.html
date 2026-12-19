@@ -1,0 +1,2497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fake Message截图生成器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19202a;
+      --muted: #6f7885;
+      --line: #dfe4eb;
+      --panel: #ffffff;
+      --page: #eef2f6;
+      --blue: #087cf0;
+      --blue-dark: #006bd7;
+      --danger: #c93f45;
+      --radius: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-width: 320px; background: var(--page); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 9% 4%, rgba(8, 124, 240, .09), transparent 28rem),
+        var(--page);
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button, select, input[type="range"] { cursor: pointer; }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid rgba(8, 124, 240, .22);
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: min(1480px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 3vw, 38px);
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+
+    .subtitle {
+      max-width: 720px;
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .offline-badge {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1px solid #d5dde7;
+      border-radius: 999px;
+      color: #4d5967;
+      background: rgba(255, 255, 255, .76);
+      font-size: 12px;
+      font-weight: 750;
+      box-shadow: 0 7px 22px rgba(45, 61, 82, .06);
+    }
+
+    .offline-badge::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #30b463;
+      content: "";
+      box-shadow: 0 0 0 3px rgba(48, 180, 99, .13);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(410px, 1fr) minmax(410px, .95fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      border: 1px solid rgba(207, 215, 225, .9);
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: 0 16px 45px rgba(38, 53, 74, .09);
+    }
+
+    .editor { overflow: hidden; }
+
+    .section {
+      padding: 22px;
+      border-bottom: 1px solid #e8ecf1;
+    }
+
+    .section:last-child { border-bottom: 0; }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    h2, h3 { margin: 0; }
+
+    h2 {
+      font-size: 16px;
+      letter-spacing: -.015em;
+    }
+
+    .section-note {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .top-info-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .top-info-grid .contact-name-field { grid-column: 1 / 2; }
+    .top-info-grid .avatar-field { grid-column: 2 / -1; }
+    .message-settings { margin-bottom: 14px; }
+    .message-buttons { margin-bottom: 16px; }
+
+    .field { display: grid; gap: 7px; }
+
+    .field.wide { grid-column: 1 / -1; }
+
+    .field-example {
+      margin: 0;
+      color: #9aa2ad;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    label, .field-label {
+      color: #4d5866;
+      font-size: 12px;
+      font-weight: 760;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      border: 1px solid #d6dde6;
+      border-radius: 11px;
+      color: var(--ink);
+      background: #fbfcfd;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    input[type="text"], select { height: 42px; padding: 0 12px; }
+
+    textarea {
+      min-height: 82px;
+      padding: 10px 12px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    .bulk-textarea {
+      min-height: 172px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: #72b7f7;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(8, 124, 240, .08);
+      outline: 0;
+    }
+
+    .battery-row {
+      display: grid;
+      grid-template-columns: 1fr 46px;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+    }
+
+    .avatar-upload-row {
+      display: flex;
+      min-height: 42px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .avatar-status {
+      min-width: 120px;
+      flex: 1;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+    .battery-value {
+      color: #586474;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .messages-list { display: grid; gap: 12px; }
+
+    .message-card {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      padding: 12px;
+      border: 1px solid #dfe5ec;
+      border-radius: 14px;
+      background: #fafbfd;
+    }
+
+    .message-card.is-b { border-left: 4px solid #0b84f3; }
+    .message-card.is-tj { border-left: 4px solid #b6bcc5; }
+    .message-card.is-time { border-left: 4px solid #8f969f; background: #f5f7f9; }
+
+    .image-message-editor {
+      display: grid;
+      min-width: 0;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+
+    .image-message-thumb {
+      display: block;
+      width: 96px;
+      height: 76px;
+      border-radius: 10px;
+      background: #eef1f4;
+      object-fit: contain;
+      object-position: top;
+    }
+
+    .image-message-thumb.is-long { object-fit: cover; }
+
+    .image-message-meta { display: grid; min-width: 0; gap: 7px; }
+
+    .image-message-name {
+      overflow: hidden;
+      color: #596576;
+      font-size: 12px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .image-message-meta .button { min-height: 34px; justify-self: start; }
+
+    .sender-select {
+      height: 38px;
+      padding: 0 9px;
+      background: #fff;
+      text-align: center;
+      text-align-last: center;
+    }
+
+    html[lang="en"] .sender-select {
+      font-size: 13px;
+      letter-spacing: -.2px;
+    }
+
+    .entry-kind {
+      display: flex;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #d7dee7;
+      border-radius: 10px;
+      color: #626c79;
+      background: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .message-text { min-height: 66px; background: #fff; }
+    input.time-separator-text { height: 38px; min-height: 38px; background: #fff; }
+
+    .message-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 30px);
+      gap: 6px;
+    }
+
+    .icon-button {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid #d7dee7;
+      border-radius: 9px;
+      color: #536071;
+      background: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .icon-button:hover:not(:disabled) { border-color: #aeb9c7; background: #f3f6f9; }
+    .icon-button:disabled { cursor: default; opacity: .32; }
+    .icon-button.delete { grid-column: 1 / -1; width: 66px; color: var(--danger); }
+
+    .button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 14px;
+      border: 1px solid #d3dbe5;
+      border-radius: 11px;
+      color: #384454;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 760;
+      line-height: 1.2;
+    }
+
+    .button:hover { border-color: #aeb9c7; background: #f7f9fb; }
+    .button:disabled { cursor: default; opacity: .45; }
+    label.button { cursor: pointer; }
+
+    .button.primary {
+      border-color: var(--blue);
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 8px 18px rgba(8, 124, 240, .2);
+    }
+
+    .button.primary:hover { border-color: var(--blue-dark); background: var(--blue-dark); }
+
+    .button.soft-blue { border-color: #bddcf8; color: #066dce; background: #edf7ff; }
+
+    .button[aria-pressed="true"] {
+      border-color: #9acdf7;
+      color: #066dce;
+      background: #e5f3ff;
+      box-shadow: inset 0 0 0 1px rgba(10, 132, 255, .08);
+    }
+
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; }
+
+    .preview-column { position: sticky; top: 20px; }
+
+    .preview-card { padding: 20px; }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .preview-toolbar .button-row { justify-content: flex-end; }
+
+    .device-stage {
+      display: grid;
+      min-height: 590px;
+      place-items: center;
+      padding: 24px;
+      border: 1px solid #dfe5ed;
+      border-radius: 17px;
+      background:
+        linear-gradient(45deg, #e9edf2 25%, transparent 25%),
+        linear-gradient(-45deg, #e9edf2 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e9edf2 75%),
+        linear-gradient(-45deg, transparent 75%, #e9edf2 75%),
+        #f2f5f8;
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    #previewCanvas {
+      display: block;
+      width: min(390px, 100%);
+      height: auto;
+      aspect-ratio: 390 / 844;
+      background: #fff;
+      box-shadow: 0 22px 54px rgba(36, 47, 62, .24), 0 0 0 1px rgba(21, 34, 49, .08);
+    }
+
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 13px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .overflow-warning {
+      color: #9f5a00;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    details { color: #4f5b6a; font-size: 13px; line-height: 1.6; }
+    summary { cursor: pointer; color: #283444; font-weight: 760; }
+    details ol { margin: 13px 0 0; padding-left: 20px; }
+    details li + li { margin-top: 5px; }
+
+    .privacy-note {
+      margin: 13px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: #536071;
+      background: #f3f6f9;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: 24px;
+      max-width: min(88vw, 460px);
+      padding: 11px 16px;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(26, 33, 43, .94);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, .22);
+      font-size: 13px;
+      font-weight: 680;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .preview-column { position: static; order: -1; }
+      .device-stage { min-height: 0; }
+    }
+
+    @media (max-width: 620px) {
+      .app { padding: 14px; }
+      .app-header { align-items: flex-start; flex-direction: column; }
+      .workspace { gap: 14px; }
+      .card { border-radius: 17px; }
+      .section, .preview-card { padding: 16px; }
+      .fields { grid-template-columns: 1fr; }
+      .field.wide { grid-column: auto; }
+      .top-info-grid .contact-name-field,
+      .top-info-grid .avatar-field { grid-column: auto; }
+      .message-card { grid-template-columns: 96px minmax(0, 1fr); }
+      .message-actions { grid-column: 1 / -1; display: flex; }
+      .icon-button.delete { width: auto; min-width: 72px; padding: 0 10px; }
+      .image-message-editor { grid-template-columns: 76px minmax(0, 1fr); }
+      .image-message-thumb { width: 76px; height: 64px; }
+      .preview-toolbar { align-items: flex-start; flex-direction: column; }
+      .preview-toolbar .button-row { justify-content: flex-start; }
+      .device-stage { padding: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow" data-i18n="eyebrow">Offline screenshot studio</p>
+        <h1 data-i18n="title">Fake Message截图生成器</h1>
+        <p class="subtitle" data-i18n="subtitle">编辑内容、实时预览，再直接导出高清 PNG。所有数据只在当前浏览器中处理，不上传网络，也不需要安装任何依赖。</p>
+      </div>
+      <span class="offline-badge" data-i18n="offlineBadge">单文件 · 完全离线</span>
+    </header>
+
+    <div class="workspace">
+      <section class="editor card" aria-label="对话编辑区">
+        <div class="section">
+          <div class="section-heading">
+            <div>
+              <h2 data-i18n="bulkTitle">整段粘贴</h2>
+              <p class="section-note" data-i18n="bulkNote">支持任意两名说话人、光冒号交替、日期及相对时间；识别标记不会显示在气泡里。</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bulkConversation" data-i18n="conversationText">对话文本</label>
+            <textarea id="bulkConversation" class="bulk-textarea" spellcheck="false" placeholder="TJ: You said my comms encryption had twenty-three bugs.&#10;B: Yes&#10;B: T tried to fix some of them.&#10;TJ: How many are left?&#10;B: Fifty-five."></textarea>
+          </div>
+          <div class="button-row" style="margin-top: 10px;">
+            <button id="parseConversation" class="button soft-blue" type="button" data-i18n="parseButton">识别并替换消息</button>
+            <button id="swapParticipants" class="button" type="button" data-i18n="swapButton">一键交换双方</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-heading">
+            <div>
+              <h2 data-i18n="topTitle">顶部信息</h2>
+              <p class="section-note" data-i18n="topNote">状态栏时间、联系人和网络信息均可编辑。</p>
+            </div>
+          </div>
+          <div class="fields top-info-grid">
+            <div class="field">
+              <label for="statusTime" data-i18n="statusTime">状态栏时间</label>
+              <input id="statusTime" type="text" maxlength="8" autocomplete="off" value="9:41" placeholder="9:41">
+            </div>
+            <div class="field">
+              <label for="networkType" data-i18n="network">网络显示</label>
+              <select id="networkType">
+                <option value="5G">5G</option>
+                <option value="wifi">Wi-Fi</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field-label" data-i18n="battery">电量</span>
+              <div class="battery-row">
+                <input id="batteryLevel" type="range" min="1" max="100" value="82" aria-label="电量百分比">
+                <output id="batteryValue" class="battery-value" for="batteryLevel">82%</output>
+              </div>
+            </div>
+            <div class="field contact-name-field">
+              <label for="contactName" data-i18n="contactName">联系人名称</label>
+              <input id="contactName" type="text" maxlength="36" autocomplete="off" value="TJ">
+            </div>
+            <div class="field avatar-field">
+              <span class="field-label" data-i18n="avatar">联系人头像</span>
+              <div class="avatar-upload-row">
+                <label class="button soft-blue" for="avatarFile" data-i18n="chooseImage">选择图片</label>
+                <input id="avatarFile" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+                <button id="removeAvatar" class="button" type="button" data-i18n="removeAvatar">移除头像</button>
+                <span id="avatarStatus" class="avatar-status">未上传，显示联系人首字</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-heading">
+            <div>
+              <h2 data-i18n="messagesTitle">消息</h2>
+              <p class="section-note" data-i18n="messagesNote">右侧蓝色为已发送，左侧灰色为已接收。文本会原样显示。</p>
+            </div>
+          </div>
+          <div class="fields message-settings">
+            <div class="field wide">
+              <label for="timeSeparator" data-i18n="topSeparator">顶部时间分隔</label>
+              <input id="timeSeparator" type="text" maxlength="60" autocomplete="off" value="今天 5:13" placeholder="今天 5:13">
+              <p id="timeExamples" class="field-example">今天 5:13 / 昨天 23:42 / 周日 0:11 / 4月5日 周日 0:11</p>
+              <div class="button-row">
+                <button id="normalizeTopTime" class="button" type="button" data-i18n="normalizeTime">↻ 规范化时间</button>
+              </div>
+            </div>
+            <div class="field wide">
+              <label for="composerText" data-i18n="unsentContent">未发送信息内容</label>
+              <textarea id="composerText" maxlength="500" spellcheck="false" placeholder="留空时为默认" data-i18n-placeholder="emptyDefault"></textarea>
+            </div>
+            <div class="field">
+              <label for="deliveryStatus" data-i18n="deliveryLabel">最后一条蓝色消息状态</label>
+              <select id="deliveryStatus">
+                <option value="none">隐藏</option>
+                <option value="read">Read</option>
+                <option value="delivered">Delivered</option>
+              </select>
+            </div>
+          </div>
+          <div class="button-row message-buttons">
+            <button id="addMessage" class="button soft-blue" type="button" data-i18n="addMessage">＋ 添加消息</button>
+            <button id="addImageMessage" class="button soft-blue" type="button" data-i18n="sendImage">＋ 发送图片</button>
+            <button id="addTimeSeparator" class="button" type="button" data-i18n="addSeparator">＋ 插入时间分隔</button>
+            <button id="toggleTypingIndicator" class="button" type="button" aria-pressed="false" data-i18n="typingIndicator">对方正在输入提示</button>
+          </div>
+          <input id="newImageMessageFile" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <div id="messagesList" class="messages-list"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-heading">
+            <div>
+              <h2 data-i18n="filesTitle">文件与副本</h2>
+              <p class="section-note" data-i18n="filesNote">JSON 可用于稍后恢复或批量保存不同版本。</p>
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="saveJson" class="button" type="button" data-i18n="saveJson">保存 JSON</button>
+            <button id="loadJson" class="button" type="button" data-i18n="loadJson">从 JSON 恢复</button>
+            <button id="duplicatePage" class="button" type="button" data-i18n="duplicate">复制为新标签页</button>
+          </div>
+          <input id="jsonFile" class="sr-only" type="file" accept="application/json,.json">
+        </div>
+
+        <div class="section">
+          <details>
+            <summary data-i18n="howTo">如何使用</summary>
+            <ol>
+              <li data-i18n="help1">粘贴带说话人标记、光冒号或时间语句的对话，页面会自动识别并排版。</li>
+              <li data-i18n="help2">也可以单独编辑联系人、时间、网络和每条消息，或用“发送图片”插入本地图片；右侧预览会立即更新。</li>
+              <li data-i18n="help3">用每条消息旁的 ↑、↓ 调整顺序，或用“删除”移除。</li>
+              <li data-i18n="help4">点击“导出 PNG”，即可保存 786 × 1704 的截图。</li>
+              <li data-i18n="help5">点击“保存 JSON”备份配置；以后可用“从 JSON 恢复”继续编辑。</li>
+              <li data-i18n="help6">“复制为新标签页”会把当前内容复制到一个独立页面，方便连续制作多张截图。</li>
+            </ol>
+            <p class="privacy-note" data-i18n="privacy">提示：制作和分享模拟对话时，请避免冒充他人、误导受众或泄露真实隐私信息。</p>
+          </details>
+        </div>
+      </section>
+
+      <aside class="preview-column" aria-label="截图预览区">
+        <section class="preview-card card">
+          <div class="preview-toolbar">
+            <div>
+              <h2 data-i18n="previewTitle">实时预览</h2>
+              <p class="section-note" data-i18n="previewNote">导出与预览使用同一张画布。</p>
+            </div>
+            <div class="button-row">
+              <select id="displayLanguage" class="button" aria-label="显示语言">
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+              </select>
+              <select id="exportSize" class="button" aria-label="PNG 导出尺寸">
+                <option value="786x1704">786 × 1704</option>
+              </select>
+              <button id="exportPng" class="button primary" type="button" data-i18n="exportPng">导出 PNG</button>
+              <button id="resetAll" class="button" type="button" data-i18n="resetAll">清除并恢复默认</button>
+            </div>
+          </div>
+          <div class="device-stage">
+            <canvas id="previewCanvas" width="786" height="1704" aria-label="Fake Message 截图实时预览"></canvas>
+          </div>
+          <div class="preview-meta">
+            <span id="renderSize">786 × 1704 PNG</span>
+            <span id="overflowWarning" class="overflow-warning" role="status"></span>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DESIGN_W = 390;
+      const DESIGN_H = 844;
+      const BASE_STORAGE_KEY = 'offline-fake-message-shot-v1';
+      const LEGACY_STORAGE_KEY = `offline-${String.fromCharCode(105, 109, 101, 115, 115, 97, 103, 101)}-shot-v1`;
+
+      // 图片消息预览与压缩设置：后续只需在这里微调。
+      const IMAGE_MESSAGE_SETTINGS = Object.freeze({
+        MAX_DISPLAY_WIDTH: 250,
+        MAX_DISPLAY_HEIGHT: 280,
+        LONG_IMAGE_ASPECT_RATIO_THRESHOLD: 1.6, // 图片高度 ÷ 宽度
+        COMPRESSION_MAX_DIMENSION: 1600,
+        JPEG_WEBP_QUALITY: 0.82
+      });
+
+      const I18N = Object.freeze({
+        zh: {
+          documentTitle: 'Fake Message截图生成器', eyebrow: 'Offline screenshot studio', title: 'Fake Message截图生成器',
+          subtitle: '编辑内容、实时预览，再直接导出高清 PNG。所有数据只在当前浏览器中处理，不上传网络，也不需要安装任何依赖。',
+          offlineBadge: '单文件 · 完全离线', bulkTitle: '整段粘贴', bulkNote: '支持任意两名说话人、光冒号交替、日期及相对时间；识别标记不会显示在气泡里。',
+          conversationText: '对话文本', parseButton: '识别并替换消息', swapButton: '一键交换双方', topTitle: '顶部信息', topNote: '状态栏时间、联系人和网络信息均可编辑。',
+          statusTime: '状态栏时间', network: '网络显示', battery: '电量', contactName: '联系人名称', avatar: '联系人头像', chooseImage: '选择图片', removeAvatar: '移除头像', language: '显示语言',
+          messagesTitle: '消息', messagesNote: '右侧蓝色为已发送，左侧灰色为已接收。文本会原样显示。', topSeparator: '顶部时间分隔', normalizeTime: '↻ 规范化时间', normalizeTimeTitle: '规范化时间', timeNormalized: '时间已按当前语言规范化。', timeReset: '无法识别原内容，已恢复默认时间。', unsentContent: '未发送信息内容', emptyDefault: '留空时为默认',
+          deliveryLabel: '最后一条蓝色消息状态', hidden: '隐藏', read: '已读', delivered: '已送达', addMessage: '＋ 添加消息', sendImage: '＋ 发送图片', addSeparator: '＋ 插入时间分隔', typingIndicator: '对方正在输入提示',
+          filesTitle: '文件与副本', filesNote: 'JSON 可用于稍后恢复或批量保存不同版本。', saveJson: '保存 JSON', loadJson: '从 JSON 恢复', duplicate: '复制为新标签页', howTo: '如何使用',
+          help1: '粘贴带说话人标记、光冒号或时间语句的对话，页面会自动识别并排版。', help2: '也可以单独编辑联系人、时间、网络和每条消息，或用“发送图片”插入本地图片；右侧预览会立即更新。', help3: '用每条消息旁的 ↑、↓ 调整顺序，或用“删除”移除。', help4: '点击“导出 PNG”，即可保存 786 × 1704 的截图。', help5: '点击“保存 JSON”备份配置；以后可用“从 JSON 恢复”继续编辑。', help6: '“复制为新标签页”会把当前内容复制到一个独立页面，方便连续制作多张截图。', privacy: '提示：制作和分享模拟对话时，请避免冒充他人、误导受众或泄露真实隐私信息。',
+          previewTitle: '实时预览', previewNote: '导出与预览使用同一张画布。', exportPng: '导出 PNG', resetAll: '清除并恢复默认', resetConfirm: '确定清除当前编辑内容并恢复默认状态吗？', resetDone: '已恢复默认状态。', sent: '发送', received: '接收', timeKind: '时间', messagePlaceholder: '输入消息文本',
+          replaceImage: '替换图片', image: '图片', moveUp: '上移', moveDown: '下移', delete: '删除', avatarEmpty: '未上传，显示联系人首字', avatarUploaded: '已上传头像',
+          typingShow: '点击显示对方正在输入提示', typingHide: '点击隐藏对方正在输入提示', noMessages: '没有识别到消息，请检查说话人标记或光冒号格式。',
+          parsed: (count) => `已识别并排版 ${count} 条消息。`, parsedIgnored: (count) => `已排版 ${count} 条消息；首条消息前无法识别的文字未导入。`, swapped: '双方位置已交换。',
+          imageProcessing: '正在处理图片…', imageAdded: '图片消息已添加。', imageReplaced: '图片消息已替换。', imageFailed: '图片处理失败。', unreadableImage: '有一张图片消息无法读取。',
+          pngFailed: 'PNG 生成失败，请换用最新版浏览器重试。', pngDone: 'PNG 已导出。', imageNotReady: '图片尚未准备好，无法导出。', jsonSaved: '对话 JSON 已保存。', jsonRestored: 'JSON 已恢复。', jsonInvalid: '无法读取这个 JSON 文件。',
+          copyMissing: '这个对话副本已经不存在。', copyInvalid: '链接中的对话副本无法读取。', copyTooLarge: '图片数据较大，浏览器无法直接复制；请先保存 JSON。', copied: '当前对话已复制到新标签页。', popupBlocked: '浏览器阻止了新标签页，请允许此页面打开弹窗。',
+          avatarUpdated: '头像已更新。', avatarFailed: '头像上传失败。', avatarRemoved: '头像已移除，恢复为联系人首字。', avatarUnreadable: '头像图片无法读取，已恢复为联系人首字。', invalidImageType: '请选择 JPG、PNG、WebP 或 GIF 图片。', imageTooLarge: '图片不能超过 40 MB。', avatarTooLarge: '头像图片不能超过 20 MB。', imageDimensions: '图片尺寸无法读取。', imageCompressFailed: '浏览器无法压缩这张图片。', fileReadFailed: '无法读取这个图片文件。', imageDecodeFailed: '图片格式无法识别。', processedSaveFailed: '无法保存处理后的图片。', overflow: '消息超出可见区域，请减少内容'
+        },
+        en: {
+          documentTitle: 'Fake Message Screenshot Generator', eyebrow: 'Offline screenshot studio', title: 'Fake Message Screenshot Generator',
+          subtitle: 'Edit the conversation, preview it live, and export a high-resolution PNG. Everything stays in this browser and works without a server or installation.',
+          offlineBadge: 'Single file · Fully offline', bulkTitle: 'Paste conversation', bulkNote: 'Supports any two speakers, alternating colon-only lines, dates, and relative times. Speaker labels never appear inside bubbles.',
+          conversationText: 'Conversation text', parseButton: 'Parse and replace messages', swapButton: 'Swap participants', topTitle: 'Header', topNote: 'Edit the status-bar time, contact, and network information.',
+          statusTime: 'Status-bar time', network: 'Network', battery: 'Battery', contactName: 'Contact name', avatar: 'Contact avatar', chooseImage: 'Choose image', removeAvatar: 'Remove avatar', language: 'Display language',
+          messagesTitle: 'Messages', messagesNote: 'Sent messages are blue on the right; received messages are gray on the left. Text is preserved exactly.', topSeparator: 'Top time separator', normalizeTime: '↻ Normalize time', normalizeTimeTitle: 'Normalize time', timeNormalized: 'Time normalized for the current language.', timeReset: 'The original value was not recognized, so the default time was restored.', unsentContent: 'Unsent message content', emptyDefault: 'Leave empty for default',
+          deliveryLabel: 'Last blue message status', hidden: 'Hidden', read: 'Read', delivered: 'Delivered', addMessage: '＋ Add message', sendImage: '＋ Send image', addSeparator: '＋ Add time separator', typingIndicator: 'Show typing indicator',
+          filesTitle: 'Files and copies', filesNote: 'Save JSON to restore or manage multiple versions later.', saveJson: 'Save JSON', loadJson: 'Restore JSON', duplicate: 'Duplicate in new tab', howTo: 'How to use',
+          help1: 'Paste a conversation with speaker labels, colon-only lines, or timestamp lines and it will be parsed automatically.', help2: 'You can also edit the contact, time, network, and individual messages, or insert a local image.', help3: 'Use ↑ and ↓ to reorder an item, or Delete to remove it.', help4: 'Choose Export PNG to save a 786 × 1704 screenshot.', help5: 'Save JSON to back up the conversation and restore it later.', help6: 'Duplicate in new tab creates an independent copy for making several screenshots.', privacy: 'Please avoid impersonation, misleading audiences, or exposing real private information when sharing simulated conversations.',
+          previewTitle: 'Live preview', previewNote: 'The preview and PNG export use the same canvas.', exportPng: 'Export PNG', resetAll: 'Clear and reset', resetConfirm: 'Clear the current edits and restore all defaults?', resetDone: 'Default state restored.', sent: 'Sent', received: 'Received', timeKind: 'Time', messagePlaceholder: 'Enter message text',
+          replaceImage: 'Replace image', image: 'Image', moveUp: 'Move up', moveDown: 'Move down', delete: 'Delete', avatarEmpty: 'No image — using contact initial', avatarUploaded: 'Avatar uploaded',
+          typingShow: 'Click to show typing indicator', typingHide: 'Click to hide typing indicator', noMessages: 'No messages found. Check the speaker labels or colon-only format.',
+          parsed: (count) => `Parsed and arranged ${count} messages.`, parsedIgnored: (count) => `Parsed ${count} messages; unrecognized text before the first message was skipped.`, swapped: 'Participants swapped.',
+          imageProcessing: 'Processing image…', imageAdded: 'Image message added.', imageReplaced: 'Image message replaced.', imageFailed: 'Image processing failed.', unreadableImage: 'An image message could not be read.',
+          pngFailed: 'PNG generation failed. Try a current browser.', pngDone: 'PNG exported.', imageNotReady: 'An image is not ready, so the PNG cannot be exported.', jsonSaved: 'Conversation JSON saved.', jsonRestored: 'JSON restored.', jsonInvalid: 'This JSON file could not be read.',
+          copyMissing: 'This conversation copy no longer exists.', copyInvalid: 'The conversation copy in this link could not be read.', copyTooLarge: 'The image data is too large to duplicate directly. Save JSON instead.', copied: 'Conversation duplicated in a new tab.', popupBlocked: 'The browser blocked the new tab. Allow pop-ups for this page.',
+          avatarUpdated: 'Avatar updated.', avatarFailed: 'Avatar upload failed.', avatarRemoved: 'Avatar removed; using the contact initial.', avatarUnreadable: 'The avatar could not be read; using the contact initial.', invalidImageType: 'Choose a JPG, PNG, WebP, or GIF image.', imageTooLarge: 'Images must be 40 MB or smaller.', avatarTooLarge: 'Avatar images must be 20 MB or smaller.', imageDimensions: 'The image dimensions could not be read.', imageCompressFailed: 'This browser could not compress the image.', fileReadFailed: 'The image file could not be read.', imageDecodeFailed: 'The image format could not be decoded.', processedSaveFailed: 'The processed image could not be saved.', overflow: 'Messages exceed the visible area'
+        }
+      });
+
+      const DEFAULT_STATE = Object.freeze({
+        version: 4,
+        language: 'zh',
+        participants: { sent: 'B', received: 'TJ' },
+        contactName: 'TJ',
+        statusTime: '9:41',
+        avatarImage: '',
+        avatarFileName: '',
+        network: '5G',
+        battery: 82,
+        timeSeparator: '今天 5:13',
+        timeSeparatorSystem: true,
+        composerText: '',
+        deliveryStatus: 'none',
+        typingIndicator: false,
+        messages: [
+          { type: 'message', direction: 'received', text: 'You said my comms encryption had twenty-three bugs.' },
+          { type: 'message', direction: 'sent', text: 'Yes' },
+          { type: 'message', direction: 'sent', text: 'T tried to fix some of them.' },
+          { type: 'message', direction: 'received', text: 'How many are left?' },
+          { type: 'message', direction: 'sent', text: 'Fifty-five.' }
+        ]
+      });
+
+      const $ = (selector) => document.querySelector(selector);
+      const canvas = $('#previewCanvas');
+      const messagesList = $('#messagesList');
+      const overflowWarning = $('#overflowWarning');
+      const toastElement = $('#toast');
+      const referenceIcons = {
+        cellular: new Image(),
+        wifi: new Image(),
+        video: new Image(),
+        tailBlue: new Image(),
+        tailGray: new Image()
+      };
+      referenceIcons.cellular.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAdCAYAAADCdc79AAABp0lEQVR42s2Xv0oEMRDGf9m7wz+gqGhl4QuIYGkhgj6ErY1vYGFjb+ED2CjYWdnb29qKnaVeoXInqKdobGYlDMneJnu7OhCW3UxmvmS+zMwawMiwzlOL+93I06fn09ffCn20HAcoh3jmQs5j9AvXmIARM+QEUmUM2ADmgC/gCrj3OY8Z2ZD3onEpG83HC7CgdBqVngJk5cR+JWsYkO8EWrGATAVn0euyEgZtSWOpl8CGANmqxoADoCtkfQLOgHbdMQ/NTQHfHtIuOzp9z/xWDIdsRIimAzZmU0NGAp9GnjeygFGbyKHKtGgXFEGfrAC7wATwChwDNxUBJW+qAzwqQr4BMzK/GCD1+hBSb6Zm6o7jPJdxYH7UHCpD6jqLnikDyEbG2YyKQ22P4SXpW3rAQ8O3zWaKI9fAHXArjdN5gz2K1SFbA1aV0rZc8cbEBTRZ0Hb+CSBbIz+SAJmauoJkQF3P/IeUCCQLf3p03p2G3Zcunp33gWd9v2iXJ7Iod7CndI6kXORl41Cdzr5THgbAqUotOwLQym/Qhe6pm2jiK4fX/EG3+X/lB5XGcOe+UFEFAAAAAElFTkSuQmCC';
+      referenceIcons.wifi.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAbCAYAAAAULC3gAAACWElEQVR42q3WuWsVURQG8N9NxCWouIGiEQ0uIC7RCA8FQVsLtbfQVsQFwUZLCztBLPUvsNI/QSSgAU1jIWLlUqi8hAR3szwLrzAZZ+bOvOeBy8zj3XPuN9/5zrknoM8f6yDEZ9ZC5n8le/J7y6zojAW/+xMBQg5IFYBQArooRinwvhpflQ0aCr64irWsXxEzSYrzBxelrx/rsAV7MIiVce803uFFfE5gruS8jh5tL27jPX7EgFXrO97iJnbm0hVqZuafL1mEUxjHfA0QVWsUx2rodgHaLOp9eP0fgOTXGLY2YWcxbmCmwSEzmG24/2KKrRCrbjQRbB6PcAUtDGT8V+AIruNJFHRVrIdRFqUtYKzC+RXOYnVFT8m/b8AFvEmACmWlP4IvOYevOFdAb8CSyMogNsf3pQVgA67hZy72NIZSGjqMb9HhWTwsaxtxNVZeO5eWWXzCU5zH2hywIbyMeyewo66wD+B+Jr8Ba3CvoXhncSs2zr82gMd1wZTp4SQmeyj1No5mWkxfXRBFdrmiF81HHXzAR3xOsHWiCStlwFrxGsgL/Q52Z4S8LKZmJKb2V85nMgr/v1grMjGHu1hVI9Xr8SCyOIVdTe+vlI3gdA1G8+AuxUqtdaH2ing5DmI4pmUcz+M0kDqz0/SmT9mZqKVOQbM7XsFkqDM51pkEsrYpUVHtXO9RMA/VmhxDg/l5fwmoKWxLMFR7UAsNAR7KtYQ2ticY0c2kWJW+/J7hqJupzKhaNQF0NbpWjRZFlLcyU2DoQpON2GlSESEh4mSM/h7AplLTFUO/AcKLC7T2moJLAAAAAElFTkSuQmCC';
+      referenceIcons.video.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABhElEQVR42u3XPUtcQRQG4Ee9gQRFQ7pIiKQRVgiCYiRgZ2XaCIKCpE6VMkXyG0zKgIU/wNLGJQQUIX5gqRG7FLYxRUDwg01zhcty7+7d3Tu7LOzbzZkzwzvvnHPmDD2ERV8OnweIcvreo4Ib3LaT8DI+YKzJvSs4xUcchiTcj+94WaAwm3gfH6IlDGRs/qrgm5yIw+NnTv/XeIOT6rCqVngMRw3GayMh8hR3NXweYRulxJoFHCevP4nPgcjei/OuxvyTOOZLVWu+VMdrEvOBq9Jchn0BZxhKmXuRHEQpCRcSgym2r3FFyoWog29AP7Yw08iiqIMP1m88bOaUnVRYNxHWI9wj3MWEK3geV4quUfgOs/jRCuFKYJJXKaSX8KlZwvuBCR9n2L9hKkOwi1rt5Tj2AraXz3Bdw+cxdjCasK2gnKXwOX4FUnejDln4i8m4DV2P+/NyvS9ShIM4i4vCLhaLyJG0KnGLaazhX4v7/8Eq3haV0HlidQTDTXzzLws4cA9tx3/iGD7624cwJgAAAABJRU5ErkJggg==';
+      referenceIcons.tailBlue.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEkAAAAsCAYAAAApSpU1AAAGDklEQVR42t2aW28bVRSFv7k4cdKmoS2XtpQQRKEtF0EREuoDL7zxc/gHPPCT+gZPSBGUtqpoEaKhJLRJm7rXxDF1nNgzPHiNtHV0xhl7HNvpkY48movnnHX2XnvtfSaY/SFNKd8Sz7mQyW4dINLxDnAPuAb8BlwFHgGbQD0e0gtDIFU/LC0A/hMQ94E/gCXgNnAXqGc3xgfw4sPS2rKeP4FfgFsC54UFKAOp47hGUAIga0npBILYBlrABrAG3BQ4d4B1YAvYdh+KPZxSBrDAASjPBcMxgLYrC3kqcJbEPysCbws45nsw7kHCQYmJBDkAJbqWjJjY94CH4ptfgWVgFXgiT9rSffUiINnBZ5MMh7DiiWNd2f9FIwKpBfwN/AxcETh7RR+Oc7gkyLGAoKQ8SBxw0hG53BbwE/AjUBM50w9IYY/QHTrgpAX4ylpN4txfcax1EIDSPp9tAY8VxX4fBOHYeWHomZg7QDvI0HO94wEplPVE5nw8IEAdvTvyiEIfgE/FP9uDmmHsIdwwR0HbqNQxA3YjY2jOp3pH7PBQWFJqhAVlCEBT7rY7LJAwq5SYVXMHFelaBkZ276xZ1WzAlSHqpaAA2QdO6tESSSfDBKlo7hU5xzMGLBzrGVdLhiFkwz5f2HHMOXMdC0jLM6hx5HSWP0ulX3FOVlwE0NRJbXaBKbncqNKRZB+3i4Ej6nEZkK5pwm2BFBtibRvOiQTCEQExq+OKrqUjUtGp0VdpAU+ZVbpRKQPSd5rktEDZNSsxZfKeLFKdBz4GLgMXzMtnPZMJPDUcSkS31FhP6hG4vnTnKDAPVMuAtGT+rFHgmUfAAwm0VeBT4G1PcugDaE+TixzdNCifBjk6yv7vlMZ2EnhDKcnAnNQo+MwdAXUVuAh8C3wNfNljtTqG6NvGfYctAVKPRcXAHHAaeGsQkKLKN98PmjC+NBl0TfWZRAOqesg1ND0aUuJMTo4ZecokNQH0hG65dig6qUh7oP6XVmpTHHVOYO1o0NURZf55oFeB99SvDVNM9tMasqQrdEugl4HPgA+A18zgy1QTfC7sWmMeT1WAs+qz4wJpW70lMn8OPNNEFkWaB+FiLuhBDk+FwOvAO8CbpkI5UpAwlb0EuK7o948I/StgQWD1ay3kuGlkkuh0H0sKpOnOAB/R3SUZG0iZ6zVkVXVZ1AbwOfCJ5EJRk4/62HxITVQLPJlCKmu6JPK+l1euHVZ0K9KaAmqN7o7EpsL/CQ02GMCq9pyqROCAkjhlZ3tPBuaMFu2myTNHbkmu+x0TYMuaxIYE6CXgVJ95VV7ZNzDiNHWUudVL88D7wLs6TosU4w4apAyoeUmFR8ANpTVN4Atx1VyPsbTVKw4IQQ8XDEzVomOS3Rn1BZF4pwhIB+lurvismLShIYtal8jbU1pUderpmTKvOG4U9qHOI8/9WSR+rjFMBEgZUDta0UwBr4vY22by1ZxS7TC3uFK9Z43uflxzUkCyYDUF1o5W86FE6FOdO6oIGGtCe6a4t199Ks0RrXaTYFouvqoo1+mVqsSMr2Xh97ncr6bjDYH2oQh2Tjzi1s6DHgluuM/e4bSCxjmVfpr02IsbhyXlLdauEaC3BVYiqzrlLGjguKDrikGB6mqoJP0l3U9vGnk7KjGT0RoejZXI2lZUkjmtfkbARU4kY59vDHznz0rk3lLk3Z5kS/IJ0ceqLvxLdx//sfhsTu4SGqBczgkKVkkzSbAqy236BGbM5Lc1Rb9tAXZdXHJBVYZFgRaberzLS0GOgo9VpTgvi635UpVJtSSfO9YU/Va06g1FJLvX18n5hiGvgpDtLreUNi0reBw6S8L5OiRV2H4m9X5SVnVRfZFumXbKUxn1fecZyyLvAcdlWZuHGaRMOtRlWYjE18UrKwLpNN2i/wnlhkfFZVM5FYZso+C47j30IPlc8b5c8IbZEzyv2tFFaa4FgRDmfAmXCqwj+q2/SiBZCfFCE4ykf2p0d3cy+ZDtv1XUO2ZTY1mWuOn7+vZVa3UD2F3jkjOysKqiYcVUGBJTp+ewE3fZamnGP7GRDNnnQ1uTmLuN29IKt/8BstDb2YUudq8AAAAASUVORK5CYII=';
+      referenceIcons.tailGray.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEkAAAAsCAYAAAApSpU1AAAFu0lEQVR42u2a629UVRTFf+fObQulQIGCoAJWEJWg0Rhf0Q/+wcavxhg/EBOVBAUBaXlppfKoUB5tYdoyc48fZt2wPd7XzNyZtupOTqaZ6Zw7s2bvtfda57qFhUWAXcAkcBD4EPgAeB84CmyjE22gweaOJOO5qN9NYz0uaT0CWvq7CZwCjgjA7WytcFrUBRIGrBvAA+AWMAt8DJwEjgOjWwCY2iPOeO6x0rYFrACLwE3gXeAwcAgYy3nvMMMPEDC7dxIXXOAPYBm4BlwGfgU+EVhT4rHRDQAlKSktVwcwf9tcxF0UkwJkPzANnAA+At4CXgJGhghSokefQchRnwD5vOyMK3aMR1pzwCVgXV1vaoggJQaktNu6GrqXz8jOxO5bBaSljA2+1iYngYkh808StPakR6DSzHElXOd6Id+HWoeBP5VNY11+2W7LwgXARMGvnwT/G1UA2wX7JsHz6R6un1RdBn4D7uf8QpiysF+mXaEzkTMUplnT0KPXfuHyBeWaZGVLDr85+mzj6xoXml203yinO1XNptjsnQLV0koBjAwYWVN3o8KP4bol7iIifQasBZLFlXzRRo3DolPj8KZEGvo8q0HGNXKunQTv76m7VfnAyQbrulHTpdLynlCGFQFUSdtFNU3svkeeqbPrpT/aWlCeUQBQymNJN2TYD0A7tOKSMksYjlZrAOP6u6nrxsGP6EwZFkW7jnIb0SQ+XuGCPphL3IAzzPIQKrsnwFOtJ2o8bUP2sSnZll6Le52T0tgG7M4ZJpNgprFTre9DQth9GhmvWf02bl5blQb9HvgFuCIgnNGf6ybbRgXQGtDuFaT9wL4ckdvOEZ++z7Kzc5DLAMrlqIVbwEXgAnAeuC6QymJCLkjP5faCLJOdwR5JAYG7GjpgmEVFbumqgPkW+BKY0cjyuOK1VvrhpD1yA47xT7cyGmCni4yYjoIpOgr8sBngRz2mNs/9Ok23shgTSNPG/x6GQ5iViZEyxuuzLKucvgG+AO5o1e5MlsU48LLWSIaSbmRkkq9x4PQB+Y/JxrkI/CxyngXmBSDDBmkKOCAHYMqUV5Zc8AMaNNO90za9KJ/rNPADcEYz0hID9LiL4pA8pBc1RLocAHxF+6LdhfAMy+whHe/9DHBWrf2mZqAVBnwQkBe7gFd47nHHOZOrD0RjEUf1Un5P1dYvqaVfAK4CC8oqhnFaUhTHgPeAvRmaCOPleDPJuoz/aRmQu+Wj30XMp4HvxDutOsurV5B2aro+KqCy5iNbVq5EkHYDTiop7gLnRNCz6mJNgT4wgLoF6TCd09wDwRfwgQlWlgnOGGOr+gxxAUDL4pqfgM/FPU2j5AcKUDcgHQE+U9vvp1xDHbfNWBc2A72IecZkTpo9T01nGzhAVb/kPuBV4FN1tbp8IBdou8Qo8LsC5Iza+jWB1h40//QC0h6V13HgbXW1vFMPbySCq3DdtpT3iN6zTuf05YK455zK7I7JnqGCUxWk3cDrAumgIVwf+DXhLORzgAqfb2umWVbXuqq2fpnOjRvpnS4bGnEJWe/VXHQ8ACQqOJPPOwtzGfJlRKV0Vi39vGadprFF2OwgTQPvZBB2mfWbd5yTZs5tIz5n1LGu6/kHbLKIC6br/cqgU+KldokbmHU4actvXfPOvEToOSMl5tnEERco/RPio0lDtI2C8vIZQ2WLjgU6p7JK2/i8Oti9OqyMjQJpAnhDIO0UOElFC6MlB/CZSueOsTHOi6BXu3AINyVIk2r9bwKvmVOEqIB7IjMhLyhzZrRmRcaPxEfNjWrldYI0IZBSo9/l6K11te4Vcc0DUz5zAueGOGeFLRxxBmHv0KNXyYzlZFCqqa7y3Eu+Ys62mnr/lgYo7+7b7XSM86/o3FozLqAahmtSTknb+G2txWFqqo0stwWteyq9yCj19C6SVZMtK/zLo2iYnJcsiTLuBVriPxRl2u0x/wd/AedF2EOVE0reAAAAAElFTkSuQmCC';
+      referenceIcons.cellular.addEventListener('load', queueRender);
+      referenceIcons.wifi.addEventListener('load', queueRender);
+      referenceIcons.video.addEventListener('load', queueRender);
+      referenceIcons.tailBlue.addEventListener('load', queueRender);
+      referenceIcons.tailGray.addEventListener('load', queueRender);
+      const uploadedAvatar = new Image();
+      const messageImageCache = new Map();
+      let uploadedAvatarSource = '';
+      uploadedAvatar.addEventListener('load', queueRender);
+      uploadedAvatar.addEventListener('error', () => {
+        if (!state.avatarImage) return;
+        state.avatarImage = '';
+        state.avatarFileName = '';
+        syncAvatarImage();
+        changed();
+        showToast(t('avatarUnreadable'));
+      });
+      let toastTimer = 0;
+      let renderQueued = false;
+      let storageKey = BASE_STORAGE_KEY;
+
+      let state = loadAutosave() || clone(DEFAULT_STATE);
+
+      function clone(value) {
+        return JSON.parse(JSON.stringify(value));
+      }
+
+      function sanitizeState(value) {
+        if (!value || typeof value !== 'object') throw new Error('JSON 内容不是有效的对话配置。');
+        if (!Array.isArray(value.messages)) throw new Error('JSON 中缺少 messages 数组。');
+
+        const legacyDirection = (item) => {
+          if (item && (item.direction === 'sent' || item.direction === 'received')) return item.direction;
+          return item && item.sender === 'B' ? 'sent' : 'received';
+        };
+        const participantValue = value.participants && typeof value.participants === 'object' ? value.participants : {};
+
+        return {
+          version: 4,
+          language: value.language === 'en' ? 'en' : 'zh',
+          participants: {
+            sent: typeof participantValue.sent === 'string' && participantValue.sent.trim() ? participantValue.sent.slice(0, 80) : 'B',
+            received: typeof participantValue.received === 'string' && participantValue.received.trim() ? participantValue.received.slice(0, 80) : 'TJ'
+          },
+          contactName: typeof value.contactName === 'string' ? value.contactName.slice(0, 36) : 'TJ',
+          statusTime: typeof value.statusTime === 'string' ? value.statusTime.slice(0, 8) : '9:41',
+          avatarImage: typeof value.avatarImage === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/i.test(value.avatarImage) && value.avatarImage.length <= 1500000 ? value.avatarImage : '',
+          avatarFileName: typeof value.avatarFileName === 'string' ? value.avatarFileName.slice(0, 120) : '',
+          network: value.network === 'wifi' ? 'wifi' : '5G',
+          battery: Math.max(1, Math.min(100, Number(value.battery) || 82)),
+          timeSeparator: typeof value.timeSeparator === 'string' && value.timeSeparator.trim() ? value.timeSeparator.slice(0, 60) : (value.language === 'en' ? 'Today 5:13 AM' : '今天 5:13'),
+          timeSeparatorSystem: value.timeSeparatorSystem !== false,
+          composerText: typeof value.composerText === 'string' ? value.composerText.slice(0, 500) : '',
+          deliveryStatus: value.deliveryStatus === 'read' || value.deliveryStatus === 'delivered' ? value.deliveryStatus : 'none',
+          typingIndicator: value.typingIndicator === true,
+          messages: value.messages.slice(0, 100).map((item) => {
+            if (item && item.type === 'separator') {
+              return {
+                type: 'separator',
+                text: typeof item.text === 'string' ? item.text.replace(/\r?\n/g, ' ').slice(0, 120) : '',
+                systemGenerated: item.systemGenerated === true
+              };
+            }
+            if (item && item.type === 'image' && typeof item.imageData === 'string'
+              && /^data:image\/(?:jpeg|png|webp);base64,/i.test(item.imageData) && item.imageData.length <= 12000000) {
+              return {
+                type: 'image',
+                direction: legacyDirection(item),
+                imageData: item.imageData,
+                imageName: typeof item.imageName === 'string' ? item.imageName.slice(0, 160) : '图片',
+                width: Math.max(1, Math.min(IMAGE_MESSAGE_SETTINGS.COMPRESSION_MAX_DIMENSION, Math.round(Number(item.width) || 1))),
+                height: Math.max(1, Math.min(IMAGE_MESSAGE_SETTINGS.COMPRESSION_MAX_DIMENSION, Math.round(Number(item.height) || 1)))
+              };
+            }
+            return {
+              type: 'message',
+              direction: legacyDirection(item),
+              text: item && typeof item.text === 'string' ? item.text.slice(0, 5000) : ''
+            };
+          })
+        };
+      }
+
+      function loadAutosave() {
+        try {
+          let raw = localStorage.getItem(storageKey);
+          if (!raw) {
+            const legacyKey = storageKey.replace(BASE_STORAGE_KEY, LEGACY_STORAGE_KEY);
+            if (legacyKey !== storageKey) raw = localStorage.getItem(legacyKey);
+          }
+          return raw ? sanitizeState(JSON.parse(raw)) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function autosave() {
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) { /* file URLs may restrict storage */ }
+      }
+
+      function t(key) {
+        return I18N[state.language] && I18N[state.language][key] !== undefined ? I18N[state.language][key] : I18N.zh[key] || key;
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = state.language === 'en' ? 'en' : 'zh-CN';
+        document.title = t('documentTitle');
+        document.querySelectorAll('[data-i18n]').forEach((element) => {
+          const value = t(element.dataset.i18n);
+          if (typeof value === 'string') element.textContent = value;
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+          element.placeholder = t(element.dataset.i18nPlaceholder);
+        });
+        const deliveryOptions = $('#deliveryStatus').options;
+        deliveryOptions[0].textContent = t('hidden');
+        deliveryOptions[1].textContent = t('read');
+        deliveryOptions[2].textContent = t('delivered');
+        $('#timeExamples').textContent = state.language === 'zh'
+          ? '今天 5:13 / 昨天 23:42 / 周日 0:11 / 4月5日 周日 0:11'
+          : 'Today 5:13 AM / Yesterday 11:42 PM / Sun, Apr 5 at 12:11 AM';
+        $('#timeSeparator').placeholder = state.language === 'zh' ? '今天 5:13' : 'Today 5:13 AM';
+        $('#displayLanguage').setAttribute('aria-label', t('language'));
+      }
+
+      function syncTopFields() {
+        applyLanguage();
+        $('#displayLanguage').value = state.language;
+        $('#contactName').value = state.contactName;
+        $('#statusTime').value = state.statusTime;
+        $('#avatarFile').value = '';
+        syncAvatarImage();
+        $('#networkType').value = state.network;
+        $('#batteryLevel').value = String(state.battery);
+        $('#batteryValue').value = `${state.battery}%`;
+        $('#timeSeparator').value = state.timeSeparator;
+        $('#composerText').value = state.composerText;
+        $('#deliveryStatus').value = state.deliveryStatus;
+        syncTypingIndicatorButton();
+      }
+
+      function syncTypingIndicatorButton() {
+        const button = $('#toggleTypingIndicator');
+        button.setAttribute('aria-pressed', String(state.typingIndicator));
+        button.title = state.typingIndicator ? t('typingHide') : t('typingShow');
+      }
+
+      function syncAvatarImage() {
+        const source = state.avatarImage || '';
+        $('#avatarStatus').textContent = source ? (state.avatarFileName || t('avatarUploaded')) : t('avatarEmpty');
+        $('#removeAvatar').disabled = !source;
+        if (source === uploadedAvatarSource) return;
+        uploadedAvatarSource = source;
+        if (source) uploadedAvatar.src = source;
+        else uploadedAvatar.removeAttribute('src');
+      }
+
+      function renderMessageEditor() {
+        messagesList.replaceChildren();
+
+        state.messages.forEach((item, index) => {
+          const isSeparator = item.type === 'separator';
+          const isImage = item.type === 'image';
+          const card = document.createElement('article');
+          card.className = `message-card ${isSeparator ? 'is-time' : item.direction === 'sent' ? 'is-b' : 'is-tj'}`;
+          card.dataset.index = String(index);
+
+          let leadingControl;
+          if (isSeparator) {
+            leadingControl = document.createElement('div');
+            leadingControl.className = 'entry-kind';
+            leadingControl.textContent = t('timeKind');
+          } else {
+            const sender = document.createElement('select');
+            sender.className = 'sender-select';
+            sender.setAttribute('aria-label', `${t('messagesTitle')} ${index + 1}`);
+            const sentOption = document.createElement('option');
+            sentOption.value = 'sent';
+            sentOption.textContent = t('sent');
+            const receivedOption = document.createElement('option');
+            receivedOption.value = 'received';
+            receivedOption.textContent = t('received');
+            sender.append(sentOption, receivedOption);
+            sender.value = item.direction;
+            sender.addEventListener('change', () => {
+              state.messages[index].direction = sender.value === 'sent' ? 'sent' : 'received';
+              card.className = `message-card ${sender.value === 'sent' ? 'is-b' : 'is-tj'}`;
+              changed();
+            });
+            leadingControl = sender;
+          }
+
+          let contentControl;
+          if (isImage) {
+            const editor = document.createElement('div');
+            editor.className = 'image-message-editor';
+            const preview = document.createElement('img');
+            preview.className = `image-message-thumb${isLongImage(item) ? ' is-long' : ''}`;
+            preview.src = item.imageData;
+            preview.alt = '';
+
+            const meta = document.createElement('div');
+            meta.className = 'image-message-meta';
+            const name = document.createElement('span');
+            name.className = 'image-message-name';
+            name.textContent = `${item.imageName || t('image')} · ${item.width} × ${item.height}`;
+            name.title = item.imageName || t('image');
+            const replace = document.createElement('button');
+            replace.type = 'button';
+            replace.className = 'button';
+            replace.textContent = t('replaceImage');
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
+            fileInput.className = 'sr-only';
+            replace.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', async () => {
+              const file = fileInput.files && fileInput.files[0];
+              if (file) await replaceImageMessage(index, file);
+              fileInput.value = '';
+            });
+            meta.append(name, replace, fileInput);
+            editor.append(preview, meta);
+            contentControl = editor;
+          } else {
+            const text = document.createElement(isSeparator ? 'input' : 'textarea');
+            if (isSeparator) text.type = 'text';
+            text.className = `message-text${isSeparator ? ' time-separator-text' : ''}`;
+            text.value = item.text;
+            text.placeholder = isSeparator ? (state.language === 'zh' ? '今天 23:42' : 'Today 11:42 PM') : t('messagePlaceholder');
+            text.maxLength = isSeparator ? 120 : 5000;
+            text.setAttribute('aria-label', `第 ${index + 1} 条${isSeparator ? '时间分隔' : '消息'}文本`);
+            text.addEventListener('input', () => {
+              state.messages[index].text = text.value;
+              if (isSeparator) state.messages[index].systemGenerated = false;
+              changed();
+            });
+            if (isSeparator) {
+              text.addEventListener('change', () => {
+                if (syncTopSeparatorToFirstInsertedTime()) changed();
+              });
+            }
+            contentControl = text;
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'message-actions';
+
+          const up = actionButton('↑', t('moveUp'), index === 0, () => moveMessage(index, -1));
+          const down = actionButton('↓', t('moveDown'), index === state.messages.length - 1, () => moveMessage(index, 1));
+          const normalize = isSeparator ? actionButton('↻', t('normalizeTimeTitle'), false, () => normalizeMessageSeparator(index)) : null;
+          const remove = actionButton(t('delete'), t('delete'), false, () => deleteMessage(index));
+          remove.classList.add('delete');
+          actions.append(up, down);
+          if (normalize) actions.append(normalize);
+          actions.append(remove);
+          card.append(leadingControl, contentControl, actions);
+          messagesList.append(card);
+        });
+      }
+
+      function actionButton(text, label, disabled, handler) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'icon-button';
+        button.textContent = text;
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.disabled = disabled;
+        button.addEventListener('click', handler);
+        return button;
+      }
+
+      function moveMessage(index, delta) {
+        const destination = index + delta;
+        if (destination < 0 || destination >= state.messages.length) return;
+        const [item] = state.messages.splice(index, 1);
+        state.messages.splice(destination, 0, item);
+        renderMessageEditor();
+        changed();
+      }
+
+      function deleteMessage(index) {
+        const [removed] = state.messages.splice(index, 1);
+        if (removed && removed.type === 'image') messageImageCache.delete(removed.imageData);
+        renderMessageEditor();
+        changed();
+      }
+
+      function addMessage() {
+        state.messages.push({ type: 'message', direction: nextMessageDirection(), text: '' });
+        renderMessageEditor();
+        changed();
+        const newest = messagesList.lastElementChild;
+        newest?.querySelector('textarea')?.focus();
+        newest?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function nextMessageDirection() {
+        const last = state.messages.slice().reverse().find((item) => item.type === 'message' || item.type === 'image');
+        return !last || last.direction === 'sent' ? 'received' : 'sent';
+      }
+
+      async function addImageMessage(file) {
+        try {
+          showToast(t('imageProcessing'));
+          const image = await compressImageFile(file);
+          state.messages.push({ type: 'image', direction: nextMessageDirection(), ...image });
+          getMessageImageRecord(image.imageData);
+          renderMessageEditor();
+          changed();
+          messagesList.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast(t('imageAdded'));
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : t('imageFailed'));
+        }
+      }
+
+      async function replaceImageMessage(index, file) {
+        try {
+          showToast(t('imageProcessing'));
+          const image = await compressImageFile(file);
+          if (!state.messages[index] || state.messages[index].type !== 'image') return;
+          messageImageCache.delete(state.messages[index].imageData);
+          state.messages[index] = { ...state.messages[index], ...image };
+          getMessageImageRecord(image.imageData);
+          renderMessageEditor();
+          changed();
+          showToast(t('imageReplaced'));
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : t('imageFailed'));
+        }
+      }
+
+      function addTimeSeparator() {
+        state.messages.push({ type: 'separator', text: state.language === 'zh' ? '今天 23:42' : 'Today 11:42 PM', systemGenerated: false });
+        renderMessageEditor();
+        changed();
+        const newest = messagesList.lastElementChild;
+        newest?.querySelector('input')?.focus();
+        newest?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function toggleTypingIndicator() {
+        state.typingIndicator = !state.typingIndicator;
+        syncTypingIndicatorButton();
+        changed();
+      }
+
+      const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const MONTH_NAMES_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const WEEKDAYS_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+      function monthIndexFromName(value) {
+        const normalized = String(value || '').toLowerCase();
+        return MONTH_NAMES.findIndex((shortName, index) => shortName.toLowerCase() === normalized
+          || MONTH_NAMES_FULL[index].toLowerCase() === normalized);
+      }
+
+      function parseAbsoluteTime(line, baseDate = new Date()) {
+        const match = line.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+        if (!match) return null;
+        let hour = Number(match[1]);
+        const minute = Number(match[2]);
+        const meridiem = match[3] ? match[3].toUpperCase() : '';
+        if (minute > 59 || (meridiem && (hour < 1 || hour > 12)) || (!meridiem && hour > 23)) return null;
+        if (meridiem) hour = hour % 12 + (meridiem === 'PM' ? 12 : 0);
+        const result = new Date(baseDate);
+        result.setHours(hour, minute, 0, 0);
+        return result;
+      }
+
+      function parseRelativeTime(line) {
+        const normalized = line.trim();
+        let match = normalized.match(/^(\d+)\s+(minute|minutes|hour|hours)\s+later$/i);
+        if (match) return Number(match[1]) * (/hour/i.test(match[2]) ? 60 : 1);
+        match = normalized.match(/^(one|two)\s+and\s+a\s+half\s+hours?\s+later$/i);
+        if (match) return (match[1].toLowerCase() === 'two' ? 150 : 90);
+        match = normalized.match(/^(\d+)\s*(分钟|小时)\s*(?:后|之后)$/u);
+        if (match) return Number(match[1]) * (match[2] === '小时' ? 60 : 1);
+        if (/^半\s*小时\s*(?:后|之后)$/u.test(normalized)) return 30;
+        match = normalized.match(/^([一两二])\s*小时\s*(?:后|之后)$/u);
+        if (match) return (match[1] === '一' ? 60 : 120);
+        match = normalized.match(/^([一两二])\s*个?半\s*小时\s*(?:后|之后)$/u);
+        if (match) return (match[1] === '一' ? 90 : 150);
+        return null;
+      }
+
+      function parseDateLine(line, baseDate = new Date()) {
+        const trimmed = line.trim();
+        let match = trimmed.match(/^([A-Za-z]+)\s+(\d{1,2})$/);
+        let month;
+        let day;
+        if (match) {
+          month = monthIndexFromName(match[1]);
+          day = Number(match[2]);
+          if (month < 0) return null;
+        } else {
+          match = trimmed.match(/^(\d{1,2})\s*月\s*(\d{1,2})\s*日?$/u);
+          if (!match) return null;
+          month = Number(match[1]) - 1;
+          day = Number(match[2]);
+        }
+        const result = new Date(baseDate);
+        result.setFullYear(new Date().getFullYear(), month, day);
+        result.setSeconds(0, 0);
+        if (result.getMonth() !== month || result.getDate() !== day) return null;
+        return result;
+      }
+
+      function parseDisplayedTimestamp(value, language = state.language) {
+        const text = String(value || '').trim();
+        const timeMatch = text.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (!timeMatch) return null;
+        const now = new Date();
+        let base = new Date(now);
+        base.setSeconds(0, 0);
+        const englishDate = text.match(/(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat),?\s+([A-Za-z]+)\s+(\d{1,2})/i)
+          || text.match(/\b([A-Za-z]+)\s+(\d{1,2})\b/i);
+        const chineseDate = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/u);
+        if (/\bYesterday\b/i.test(text) || /^昨天/u.test(text)) base.setDate(base.getDate() - 1);
+        else if (englishDate) {
+          const month = monthIndexFromName(englishDate[1]);
+          if (month >= 0) base.setFullYear(now.getFullYear(), month, Number(englishDate[2]));
+        } else if (chineseDate) {
+          base.setFullYear(now.getFullYear(), Number(chineseDate[1]) - 1, Number(chineseDate[2]));
+        } else if (language === 'zh') {
+          const weekday = WEEKDAYS_ZH.findIndex((label) => text.startsWith(label));
+          if (weekday >= 0) {
+            const daysAgo = (now.getDay() - weekday + 7) % 7;
+            base.setDate(base.getDate() - daysAgo);
+          }
+        }
+        return parseAbsoluteTime(`${timeMatch[1]}:${timeMatch[2]}${timeMatch[3] ? ` ${timeMatch[3]}` : ''}`, base);
+      }
+
+      function parseAbsoluteTimestampLine(line) {
+        const trimmed = line.trim();
+        const isEnglish = /^(?:Today|Yesterday)\s+\d{1,2}:\d{2}\s*(?:AM|PM)$/i.test(trimmed)
+          || /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat),?\s+[A-Za-z]+\s+\d{1,2}\s+at\s+\d{1,2}:\d{2}\s*(?:AM|PM)$/i.test(trimmed);
+        const isChinese = /^(?:今天|昨天|周[日一二三四五六])\s+\d{1,2}:\d{2}$/u.test(trimmed)
+          || /^\d{1,2}月\d{1,2}日\s+周[日一二三四五六]\s+\d{1,2}:\d{2}$/u.test(trimmed);
+        return isEnglish || isChinese ? parseDisplayedTimestamp(trimmed, isEnglish ? 'en' : 'zh') : null;
+      }
+
+      function calendarDayDifference(earlier, later) {
+        const start = new Date(earlier.getFullYear(), earlier.getMonth(), earlier.getDate());
+        const end = new Date(later.getFullYear(), later.getMonth(), later.getDate());
+        return Math.round((end - start) / 86400000);
+      }
+
+      function formatClock(date, language = state.language) {
+        const minute = String(date.getMinutes()).padStart(2, '0');
+        if (language === 'zh') return `${date.getHours()}:${minute}`;
+        const hour = date.getHours() % 12 || 12;
+        return `${hour}:${minute} ${date.getHours() >= 12 ? 'PM' : 'AM'}`;
+      }
+
+      function formatSystemTime(date, language = state.language) {
+        const now = new Date();
+        const daysAgo = calendarDayDifference(date, now);
+        const clock = formatClock(date, language);
+        if (language === 'zh') {
+          if (daysAgo === 0) return `今天 ${clock}`;
+          if (daysAgo === 1) return `昨天 ${clock}`;
+          if (daysAgo >= 2 && daysAgo <= 6) return `${WEEKDAYS_ZH[date.getDay()]} ${clock}`;
+          return `${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAYS_ZH[date.getDay()]} ${clock}`;
+        }
+        if (daysAgo === 0) return `Today ${clock}`;
+        if (daysAgo === 1) return `Yesterday ${clock}`;
+        const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
+        return `${weekday}, ${MONTH_NAMES[date.getMonth()]} ${date.getDate()} at ${clock}`;
+      }
+
+      function parseSpeakerLine(line) {
+        const match = line.match(/^\s*([^:：\r\n]{1,80}?)\s*[:：][ \t]?(.*)$/u);
+        if (!match || !match[1].trim()) return null;
+        return { speaker: match[1].trim(), text: match[2] };
+      }
+
+      function fixedSpeakerDirection(speaker) {
+        const key = String(speaker || '').trim().toLocaleLowerCase();
+        if (key === 'tj') return 'received';
+        if (key === 'b') return 'sent';
+        return null;
+      }
+
+      function parseImportedText(source) {
+        const lines = source.replace(/\r\n?/g, '\n').split('\n');
+        const parsed = [];
+        const speakers = new Map();
+        const speakerNames = [];
+        let current = null;
+        let currentTime = parseDisplayedTimestamp(state.timeSeparator) || new Date();
+        let dateSpecified = false;
+        let bareIndex = 0;
+        let messageCount = 0;
+        let ignoredBeforeFirstMarker = 0;
+
+        function appendSeparatorOrTop(date) {
+          const text = formatSystemTime(date);
+          if (messageCount === 0) {
+            state.timeSeparator = text;
+            state.timeSeparatorSystem = true;
+          } else if (parsed.length && parsed[parsed.length - 1].type === 'separator' && parsed[parsed.length - 1].systemGenerated) {
+            parsed[parsed.length - 1].text = text;
+          } else {
+            parsed.push({ type: 'separator', text, systemGenerated: true });
+          }
+          current = null;
+        }
+
+        function addMessage(direction, text, speakerKey = '') {
+          current = { type: 'message', direction, text };
+          if (speakerKey) current.speakerKey = speakerKey;
+          parsed.push(current);
+          messageCount += 1;
+        }
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) {
+            if (current) current.text += '\n';
+            continue;
+          }
+
+          const displayedTimestamp = parseAbsoluteTimestampLine(trimmed);
+          if (displayedTimestamp) {
+            currentTime = displayedTimestamp;
+            dateSpecified = true;
+            appendSeparatorOrTop(currentTime);
+            continue;
+          }
+
+          const date = parseDateLine(trimmed, currentTime);
+          if (date) {
+            currentTime = date;
+            dateSpecified = true;
+            appendSeparatorOrTop(currentTime);
+            continue;
+          }
+
+          const absolute = parseAbsoluteTime(trimmed, dateSpecified ? currentTime : new Date());
+          if (absolute) {
+            currentTime = absolute;
+            appendSeparatorOrTop(currentTime);
+            continue;
+          }
+
+          const relativeMinutes = parseRelativeTime(trimmed);
+          if (relativeMinutes !== null) {
+            currentTime = new Date(currentTime.getTime() + relativeMinutes * 60000);
+            appendSeparatorOrTop(currentTime);
+            continue;
+          }
+
+          const speakerLine = parseSpeakerLine(line);
+          if (speakerLine) {
+            const key = speakerLine.speaker.toLocaleLowerCase();
+            if (!speakers.has(key) && speakers.size < 2) {
+              const direction = fixedSpeakerDirection(speakerLine.speaker)
+                || (speakers.size === 0 ? 'sent' : 'received');
+              speakers.set(key, direction);
+              speakerNames.push(speakerLine.speaker);
+            }
+            if (speakers.has(key)) {
+              addMessage(speakers.get(key), speakerLine.text, key);
+              continue;
+            }
+          }
+
+          const bare = line.match(/^\s*[:：][ \t]?(.*)$/u);
+          if (bare) {
+            addMessage(bareIndex % 2 === 0 ? 'sent' : 'received', bare[1]);
+            bareIndex += 1;
+          } else if (current) {
+            current.text += `\n${line}`;
+          } else {
+            ignoredBeforeFirstMarker += 1;
+          }
+        }
+
+        const participantNames = {};
+        const finalDirections = new Map();
+        const usedDirections = new Set();
+        speakerNames.forEach((name, index) => {
+          const direction = fixedSpeakerDirection(name);
+          if (!direction) return;
+          finalDirections.set(name.toLocaleLowerCase(), direction);
+          usedDirections.add(direction);
+          participantNames[direction] = name;
+        });
+        speakerNames.forEach((name, index) => {
+          const key = name.toLocaleLowerCase();
+          if (finalDirections.has(key)) return;
+          const preferred = index === 0 ? 'sent' : 'received';
+          const direction = usedDirections.has(preferred)
+            ? (preferred === 'sent' ? 'received' : 'sent')
+            : preferred;
+          finalDirections.set(key, direction);
+          usedDirections.add(direction);
+          participantNames[direction] = name;
+        });
+        parsed.forEach((item) => {
+          if (!item.speakerKey) return;
+          item.direction = finalDirections.get(item.speakerKey) || item.direction;
+          delete item.speakerKey;
+        });
+
+        return { parsed, messageCount, ignoredBeforeFirstMarker, participantNames };
+      }
+
+      function parseBulkConversation(showResult = true) {
+        const result = parseImportedText($('#bulkConversation').value);
+        if (!result.messageCount) {
+          if (showResult) showToast(t('noMessages'));
+          return false;
+        }
+        if (result.participantNames.sent) state.participants.sent = result.participantNames.sent;
+        if (result.participantNames.received) state.participants.received = result.participantNames.received;
+        state.messages = result.parsed;
+        syncTopSeparatorToFirstInsertedTime();
+        messageImageCache.clear();
+        $('#timeSeparator').value = state.timeSeparator;
+        renderMessageEditor();
+        changed();
+        if (showResult) showToast(result.ignoredBeforeFirstMarker ? t('parsedIgnored')(result.messageCount) : t('parsed')(result.messageCount));
+        return true;
+      }
+
+      function swapParticipants() {
+        state.messages.forEach((item) => {
+          if (item.type === 'message' || item.type === 'image') item.direction = item.direction === 'sent' ? 'received' : 'sent';
+        });
+        [state.participants.sent, state.participants.received] = [state.participants.received, state.participants.sent];
+        renderMessageEditor();
+        changed();
+        showToast(t('swapped'));
+      }
+
+      function defaultSeparatorDate() {
+        const date = new Date();
+        date.setHours(5, 13, 0, 0);
+        return date;
+      }
+
+      function parseSeparatorForNormalization(value) {
+        const source = String(value || '').trim();
+        if (!source) return null;
+        return parseAbsoluteTimestampLine(source)
+          || parseAbsoluteTime(source, new Date())
+          || parseDateLine(source, defaultSeparatorDate());
+      }
+
+      function syncTopSeparatorToFirstInsertedTime() {
+        const firstSeparator = state.messages.find((item) => item.type === 'separator' && parseSeparatorForNormalization(item.text));
+        if (!firstSeparator) return false;
+        const lowerDate = parseSeparatorForNormalization(firstSeparator.text);
+        if (!lowerDate) return false;
+
+        const currentTop = parseSeparatorForNormalization(state.timeSeparator);
+        const nextTop = new Date(lowerDate);
+        if (currentTop) nextTop.setHours(currentTop.getHours(), currentTop.getMinutes(), 0, 0);
+        else nextTop.setTime(lowerDate.getTime() - 60000);
+        if (nextTop >= lowerDate) nextTop.setTime(lowerDate.getTime() - 60000);
+
+        const formatted = formatSystemTime(nextTop);
+        const changedValue = formatted !== state.timeSeparator || state.timeSeparatorSystem !== true;
+        state.timeSeparator = formatted;
+        state.timeSeparatorSystem = true;
+        $('#timeSeparator').value = formatted;
+        return changedValue;
+      }
+
+      function normalizeTopSeparator() {
+        const parsed = parseSeparatorForNormalization(state.timeSeparator);
+        state.timeSeparator = formatSystemTime(parsed || defaultSeparatorDate());
+        state.timeSeparatorSystem = true;
+        $('#timeSeparator').value = state.timeSeparator;
+        changed();
+        showToast(t(parsed ? 'timeNormalized' : 'timeReset'));
+      }
+
+      function normalizeMessageSeparator(index) {
+        const item = state.messages[index];
+        if (!item || item.type !== 'separator') return;
+        const parsed = parseSeparatorForNormalization(item.text);
+        item.text = formatSystemTime(parsed || defaultSeparatorDate());
+        item.systemGenerated = true;
+        syncTopSeparatorToFirstInsertedTime();
+        renderMessageEditor();
+        changed();
+        showToast(t(parsed ? 'timeNormalized' : 'timeReset'));
+      }
+
+      function changeLanguage(language) {
+        const nextLanguage = language === 'en' ? 'en' : 'zh';
+        const previousLanguage = state.language;
+        const topDate = state.timeSeparatorSystem
+          ? parseDisplayedTimestamp(state.timeSeparator, previousLanguage)
+          : parseAbsoluteTimestampLine(state.timeSeparator);
+        const separatorDates = state.messages.map((item) => {
+          if (item.type !== 'separator') return null;
+          return item.systemGenerated
+            ? parseDisplayedTimestamp(item.text, previousLanguage)
+            : parseAbsoluteTimestampLine(item.text);
+        });
+        state.language = nextLanguage;
+        if (topDate) state.timeSeparator = formatSystemTime(topDate, nextLanguage);
+        state.messages.forEach((item, index) => {
+          if (separatorDates[index]) item.text = formatSystemTime(separatorDates[index], nextLanguage);
+        });
+        syncTopFields();
+        renderMessageEditor();
+        changed();
+      }
+
+      function resetAll() {
+        if (!window.confirm(t('resetConfirm'))) return;
+        try { localStorage.removeItem(storageKey); } catch (_) { /* file URLs may restrict storage */ }
+        state = clone(DEFAULT_STATE);
+        messageImageCache.clear();
+        $('#bulkConversation').value = '';
+        $('#newImageMessageFile').value = '';
+        $('#jsonFile').value = '';
+        $('#exportSize').value = '786x1704';
+        syncTopFields();
+        renderMessageEditor();
+        changed();
+        showToast(t('resetDone'));
+      }
+
+      function changed() {
+        autosave();
+        queueRender();
+      }
+
+      function queueRender() {
+        if (renderQueued) return;
+        renderQueued = true;
+        requestAnimationFrame(() => {
+          renderQueued = false;
+          renderPreview();
+        });
+      }
+
+      function roundedRectPath(ctx, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + width - r, y);
+        ctx.arcTo(x + width, y, x + width, y + r, r);
+        ctx.lineTo(x + width, y + height - r);
+        ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+        ctx.lineTo(x + r, y + height);
+        ctx.arcTo(x, y + height, x, y + height - r, r);
+        ctx.lineTo(x, y + r);
+        ctx.arcTo(x, y, x + r, y, r);
+        ctx.closePath();
+      }
+
+      function fillRoundedRect(ctx, x, y, width, height, radius, color) {
+        roundedRectPath(ctx, x, y, width, height, radius);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      function strokeRoundedRect(ctx, x, y, width, height, radius, color, lineWidth = 1) {
+        roundedRectPath(ctx, x, y, width, height, radius);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+
+      function setFont(ctx, weight, size) {
+        ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif`;
+        ctx.letterSpacing = '0px';
+      }
+
+      function setMessageFont(ctx, size) {
+        ctx.font = `300 ${size}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.letterSpacing = '0.21px';
+      }
+
+      function containsEmoji(value) {
+        return /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(String(value));
+      }
+
+      function setContactNameFont(ctx, weight, size, value) {
+        if (containsEmoji(value)) {
+          ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+          ctx.letterSpacing = '0px';
+        } else {
+          setFont(ctx, weight, size);
+        }
+      }
+
+      function getGlyphMetrics(ctx, fallbackSize) {
+        const metrics = ctx.measureText('Hg');
+        const measuredAscent = Number(metrics.actualBoundingBoxAscent);
+        const measuredDescent = Number(metrics.actualBoundingBoxDescent);
+        const ascent = Number.isFinite(measuredAscent) && measuredAscent > 0 ? measuredAscent : fallbackSize * .76;
+        const descent = Number.isFinite(measuredDescent) && measuredDescent >= 0 ? measuredDescent : fallbackSize * .24;
+        return { ascent, descent };
+      }
+
+      function getCenteredFirstBaseline(ctx, lineCount, y, height, lineHeight, fallbackSize) {
+        const { ascent, descent } = getGlyphMetrics(ctx, fallbackSize);
+        const blockHeight = Math.max(0, lineCount - 1) * lineHeight + ascent + descent;
+        return y + (height - blockHeight) / 2 + ascent;
+      }
+
+      function drawVisuallyCenteredText(ctx, text, centerX, centerY, fallbackSize) {
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        const metrics = ctx.measureText(text);
+        const left = Number(metrics.actualBoundingBoxLeft);
+        const right = Number(metrics.actualBoundingBoxRight);
+        const ascent = Number(metrics.actualBoundingBoxAscent);
+        const descent = Number(metrics.actualBoundingBoxDescent);
+        const hasBounds = Number.isFinite(left) && Number.isFinite(right) && right > -left
+          && Number.isFinite(ascent) && Number.isFinite(descent) && ascent + descent > 0;
+        if (!hasBounds) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, centerX, centerY + fallbackSize * .02);
+          ctx.restore();
+          return;
+        }
+        ctx.fillText(text, centerX + (left - right) / 2, centerY + (ascent - descent) / 2);
+        ctx.restore();
+      }
+
+      function graphemes(value) {
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+          return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value), (part) => part.segment);
+        }
+        return Array.from(value);
+      }
+
+      function wrapText(ctx, text, maxWidth) {
+        const lines = [];
+        const paragraphs = String(text).split('\n');
+
+        function appendOversizedToken(currentLine, token) {
+          let current = currentLine;
+          for (const char of graphemes(token)) {
+            if (current && ctx.measureText(current + char).width > maxWidth) {
+              lines.push(current);
+              current = char;
+            } else {
+              current += char;
+            }
+          }
+          return current;
+        }
+
+        paragraphs.forEach((paragraph) => {
+          if (paragraph === '') {
+            lines.push('');
+            return;
+          }
+
+          const tokens = paragraph.match(/\s+|[^\s]+/gu) || [''];
+          let line = '';
+          tokens.forEach((token) => {
+            const candidate = line + token;
+            if (ctx.measureText(candidate).width <= maxWidth) {
+              line = candidate;
+            } else if (ctx.measureText(token).width <= maxWidth) {
+              if (line) lines.push(line);
+              line = token;
+            } else {
+              line = appendOversizedToken(line, token);
+            }
+          });
+          lines.push(line);
+        });
+
+        return lines.length ? lines : [''];
+      }
+
+      function drawBattery(ctx, level) {
+        const label = String(Math.round(level));
+        const width = label.length === 3 ? 26 : 21;
+        const x = 346 - width;
+        const y = 24.2;
+        fillRoundedRect(ctx, x, y, width, 14, 4, level <= 20 ? '#d9343a' : '#050505');
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        setFont(ctx, 650, 9.5);
+        ctx.fillText(label, x + width / 2, y + 7.2);
+        fillRoundedRect(ctx, 347.3, y + 4.2, 2, 5.1, 1, '#9a9a9e');
+      }
+
+      function drawStatusBar(ctx) {
+        ctx.textBaseline = 'alphabetic';
+        setFont(ctx, 650, 15.5);
+        ctx.fillStyle = '#050505';
+        ctx.textAlign = 'left';
+        ctx.fillText(state.statusTime || '', 54, 36);
+
+        if (referenceIcons.cellular.complete && referenceIcons.cellular.naturalWidth) {
+          ctx.drawImage(referenceIcons.cellular, 276.5, 23, 19.5, 16.3);
+        }
+        if (state.network === 'wifi') {
+          if (referenceIcons.wifi.complete && referenceIcons.wifi.naturalWidth) {
+            ctx.drawImage(referenceIcons.wifi, 301, 23.6, 19.5, 15.2);
+          }
+        } else {
+          setFont(ctx, 500, 13.5);
+          ctx.fillText('5G', 301, 35.5);
+        }
+        drawBattery(ctx, state.battery);
+      }
+
+      function drawFloatingCircle(ctx, x, y, radius) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(22, 28, 36, .10)';
+        ctx.shadowBlur = 17;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawHeader(ctx) {
+        drawStatusBar(ctx);
+        const displayName = state.contactName || '';
+
+        drawFloatingCircle(ctx, 48, 82, 20.5);
+        ctx.strokeStyle = '#171719';
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(51.5, 74.5);
+        ctx.lineTo(44, 82);
+        ctx.lineTo(51.5, 89.5);
+        ctx.stroke();
+
+        ctx.save();
+        const avatarGradient = ctx.createLinearGradient(0, 58, 0, 118);
+        avatarGradient.addColorStop(0, '#a8c2e8');
+        avatarGradient.addColorStop(1, '#6f88bb');
+        const hasUploadedAvatar = Boolean(state.avatarImage && uploadedAvatar.complete && uploadedAvatar.naturalWidth);
+        ctx.shadowColor = 'rgba(45, 57, 78, .08)';
+        ctx.shadowBlur = 17;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = hasUploadedAvatar ? '#fff' : avatarGradient;
+        ctx.beginPath();
+        ctx.arc(195, 88, 28.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        if (hasUploadedAvatar) {
+          const sourceSize = Math.min(uploadedAvatar.naturalWidth, uploadedAvatar.naturalHeight);
+          const sourceX = (uploadedAvatar.naturalWidth - sourceSize) / 2;
+          const sourceY = (uploadedAvatar.naturalHeight - sourceSize) / 2;
+          ctx.beginPath();
+          ctx.arc(195, 88, 28.5, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(uploadedAvatar, sourceX, sourceY, sourceSize, sourceSize, 166.5, 59.5, 57, 57);
+        } else {
+          const initial = graphemes(displayName.trim())[0] || '';
+          ctx.fillStyle = '#fff';
+          setContactNameFont(ctx, 400, 21.5, initial);
+          const avatarText = initial.toLocaleUpperCase();
+          if (containsEmoji(avatarText)) drawVisuallyCenteredText(ctx, avatarText, 195, 88, 21.5);
+          else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(avatarText, 195, 88.5);
+          }
+        }
+        ctx.restore();
+
+        setContactNameFont(ctx, 600, 15.5, displayName);
+        const maxName = 106;
+        let name = displayName;
+        while (name && ctx.measureText(name).width > maxName) name = graphemes(name).slice(0, -1).join('');
+        if (name !== displayName && name) name = graphemes(name).slice(0, -1).join('') + '…';
+        const nameWidth = ctx.measureText(name).width;
+        const pillWidth = Math.min(142, Math.max(57, nameWidth + 36));
+        const pillX = 195 - pillWidth / 2;
+        ctx.save();
+        ctx.shadowColor = 'rgba(22, 28, 36, .105)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 7;
+        fillRoundedRect(ctx, pillX, 116.5, pillWidth, 32, 16, '#fff');
+        ctx.restore();
+
+        ctx.fillStyle = '#111';
+        setContactNameFont(ctx, 600, 15.5, name);
+        const nameCenterX = 188.5;
+        if (containsEmoji(name)) drawVisuallyCenteredText(ctx, name, nameCenterX, 132.5, 15.5);
+        else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(name, nameCenterX, 132.5);
+        }
+
+        ctx.strokeStyle = '#aaaeb4';
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const chevronX = pillX + pillWidth - 12.5;
+        ctx.beginPath();
+        ctx.moveTo(chevronX - 2.5, 128.5);
+        ctx.lineTo(chevronX + .5, 132.5);
+        ctx.lineTo(chevronX - 2.5, 136.5);
+        ctx.stroke();
+
+        drawFloatingCircle(ctx, 342, 82, 20.5);
+        if (referenceIcons.video.complete && referenceIcons.video.naturalWidth) {
+          ctx.drawImage(referenceIcons.video, 330, 74.4, 23.8, 15.2);
+        }
+      }
+
+      function drawSeparator(ctx) {
+        drawSeparatorText(ctx, state.timeSeparator || '', 177.5);
+      }
+
+      function drawSeparatorText(ctx, value, y) {
+        ctx.save();
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#929296';
+        const dated = value.match(/^(.+?)(\s+at\s+.*)$/i);
+        const chineseDated = value.match(/^(.+?周[日一二三四五六])(\s+\d{1,2}:\d{2})$/u);
+        const relative = value.match(/^(\S+)(\s.*)?$/s);
+        const lead = dated ? dated[1] : chineseDated ? chineseDated[1] : relative ? relative[1] : value;
+        const rest = dated ? dated[2] : chineseDated ? chineseDated[2] : relative && relative[2] ? relative[2] : '';
+        setFont(ctx, 600, 12);
+        const leadWidth = ctx.measureText(lead).width;
+        setFont(ctx, 400, 12);
+        const restWidth = ctx.measureText(rest).width;
+        let x = -(leadWidth + restWidth) / 2;
+        ctx.translate(DESIGN_W / 2, y);
+        ctx.scale(.96, 1);
+        ctx.textAlign = 'left';
+        setFont(ctx, 600, 12);
+        ctx.fillText(lead, x, 0);
+        x += leadWidth;
+        setFont(ctx, 400, 12);
+        ctx.fillText(rest, x, 0);
+        ctx.restore();
+      }
+
+      function measureMessage(ctx, message) {
+        setMessageFont(ctx, 15.8);
+        const lines = wrapText(ctx, message.text, 270);
+        const measured = Math.max(0, ...lines.map((line) => ctx.measureText(line).width));
+        const width = Math.min(300, Math.max(42, measured + 28));
+        const height = Math.max(42, lines.length * 21.5 + 20);
+        return { lines, width, height };
+      }
+
+      function isLongImage(message) {
+        return message.height / message.width > IMAGE_MESSAGE_SETTINGS.LONG_IMAGE_ASPECT_RATIO_THRESHOLD;
+      }
+
+      function measureImageMessage(message) {
+        const ratio = message.height / message.width;
+        if (isLongImage(message)) {
+          return {
+            width: IMAGE_MESSAGE_SETTINGS.MAX_DISPLAY_WIDTH,
+            height: IMAGE_MESSAGE_SETTINGS.MAX_DISPLAY_HEIGHT,
+            cropped: true
+          };
+        }
+
+        let width = IMAGE_MESSAGE_SETTINGS.MAX_DISPLAY_WIDTH;
+        let height = width * ratio;
+        if (height > IMAGE_MESSAGE_SETTINGS.MAX_DISPLAY_HEIGHT) {
+          height = IMAGE_MESSAGE_SETTINGS.MAX_DISPLAY_HEIGHT;
+          width = height / ratio;
+        }
+        return { width, height, cropped: false };
+      }
+
+      function getMessageImageRecord(source) {
+        if (messageImageCache.has(source)) return messageImageCache.get(source);
+        const image = new Image();
+        const record = { image, loaded: false, failed: false, promise: null };
+        record.promise = new Promise((resolve, reject) => {
+          image.addEventListener('load', () => {
+            record.loaded = true;
+            queueRender();
+            resolve(image);
+          }, { once: true });
+          image.addEventListener('error', () => {
+            record.failed = true;
+            reject(new Error(t('unreadableImage')));
+          }, { once: true });
+        });
+        record.promise.catch(() => { /* export reports unreadable images to the user */ });
+        image.src = source;
+        messageImageCache.set(source, record);
+        return record;
+      }
+
+      function ensureMessageImagesLoaded() {
+        const promises = state.messages
+          .filter((item) => item.type === 'image')
+          .map((item) => getMessageImageRecord(item.imageData).promise);
+        return Promise.all(promises);
+      }
+
+      function drawImageMessage(ctx, message, x, y, layout) {
+        const radius = 18;
+        fillRoundedRect(ctx, x, y, layout.width, layout.height, radius, '#eef1f4');
+        const record = getMessageImageRecord(message.imageData);
+        if (!record.loaded || !record.image.naturalWidth) return;
+
+        ctx.save();
+        roundedRectPath(ctx, x, y, layout.width, layout.height, radius);
+        ctx.clip();
+        if (layout.cropped) {
+          const sourceWidth = record.image.naturalWidth;
+          const sourceHeight = record.image.naturalHeight;
+          const scale = Math.max(layout.width / sourceWidth, layout.height / sourceHeight);
+          const cropWidth = layout.width / scale;
+          const cropHeight = layout.height / scale;
+          const sourceX = Math.max(0, (sourceWidth - cropWidth) / 2);
+          ctx.drawImage(record.image, sourceX, 0, cropWidth, Math.min(sourceHeight, cropHeight), x, y, layout.width, layout.height);
+        } else {
+          ctx.drawImage(record.image, x, y, layout.width, layout.height);
+        }
+        ctx.restore();
+      }
+
+      function drawBubble(ctx, message, x, y, width, height, lines) {
+        const mine = message.direction === 'sent';
+        const fill = mine ? '#0A84FF' : '#E9E9ED';
+        const bubbleRadius = Math.min(21, height / 2);
+        fillRoundedRect(ctx, x, y, width, height, bubbleRadius, fill);
+
+        const tailImage = mine ? referenceIcons.tailBlue : referenceIcons.tailGray;
+        if (tailImage.complete && tailImage.naturalWidth) {
+          const tailX = mine ? x + width - 25.4 : x + 7.2;
+          ctx.drawImage(tailImage, tailX, y + height - 4, 18.2, 11);
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x + 10, y + 6, width - 20, height - 12);
+        ctx.clip();
+        ctx.fillStyle = mine ? '#fff' : '#050505';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        setMessageFont(ctx, 15.8);
+        const textX = x + 14;
+        const firstBaseline = getCenteredFirstBaseline(ctx, lines.length, y, height, 21.5, 15.8);
+        lines.forEach((line, lineIndex) => ctx.fillText(line, textX, firstBaseline + lineIndex * 21.5));
+        ctx.restore();
+      }
+
+      function drawTypingIndicator(ctx, y) {
+        const x = 18;
+        const width = 70;
+        const height = 32;
+        fillRoundedRect(ctx, x, y, width, height, height / 2, '#E9E9ED');
+
+        ctx.fillStyle = '#B9BBC1';
+        [x + 21, x + 35, x + 49].forEach((dotX) => {
+          ctx.beginPath();
+          ctx.arc(dotX, y + height / 2, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        return height;
+      }
+
+      function drawDeliveryStatus(ctx, status, y) {
+        const label = status === 'read' ? t('read') : t('delivered');
+        ctx.save();
+        ctx.fillStyle = '#8E8E93';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        setMessageFont(ctx, 10.8);
+        ctx.translate(0, y);
+        ctx.scale(1, .95);
+        ctx.fillText(label, DESIGN_W - 46, 0);
+        ctx.restore();
+      }
+
+      function drawMessages(ctx, bottomLimit = 763) {
+        let y = 192.5;
+        let overflow = false;
+        let lastBlueIndex = -1;
+
+        state.messages.forEach((item, index) => {
+          if ((item.type === 'message' || item.type === 'image') && item.direction === 'sent') lastBlueIndex = index;
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(10, 190, 370, bottomLimit - 190);
+        ctx.clip();
+
+        state.messages.forEach((item, index) => {
+          const next = state.messages[index + 1];
+          let height;
+          let gap = 15;
+
+          if (item.type === 'separator') {
+            height = 0;
+            gap = 12;
+            drawSeparatorText(ctx, item.text, y);
+          } else if (item.type === 'image') {
+            const layout = measureImageMessage(item);
+            const mine = item.direction === 'sent';
+            const x = mine ? DESIGN_W - 18 - layout.width : 18;
+            drawImageMessage(ctx, item, x, y, layout);
+            height = layout.height;
+            if (index === lastBlueIndex && state.deliveryStatus !== 'none') {
+              drawDeliveryStatus(ctx, state.deliveryStatus, y + layout.height + 8);
+              height += 27;
+            }
+            if (next && next.type === 'separator') gap = 24;
+            else if (next && next.direction === item.direction) gap = 13;
+          } else {
+            const layout = measureMessage(ctx, item);
+            const mine = item.direction === 'sent';
+            const x = mine ? DESIGN_W - 18 - layout.width : 18;
+            drawBubble(ctx, item, x, y, layout.width, layout.height, layout.lines);
+            height = layout.height;
+            if (index === lastBlueIndex && state.deliveryStatus !== 'none') {
+              drawDeliveryStatus(ctx, state.deliveryStatus, y + layout.height + 8);
+              height += 27;
+            }
+            if (next && next.type === 'separator') gap = 24;
+            else if (next && next.direction === item.direction) gap = 13;
+          }
+
+          y += height + gap;
+          if (y - gap + 12 > bottomLimit) overflow = true;
+        });
+
+        if (state.typingIndicator) {
+          const height = drawTypingIndicator(ctx, y);
+          y += height;
+          if (y + 12 > bottomLimit) overflow = true;
+        }
+        ctx.restore();
+        return overflow;
+      }
+
+      function drawComposerBackdrop(ctx) {
+        const fade = ctx.createLinearGradient(0, 635, 0, 808);
+        fade.addColorStop(0, 'rgba(255,255,255,0)');
+        fade.addColorStop(.45, 'rgba(255,255,255,.76)');
+        fade.addColorStop(1, '#fff');
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 635, DESIGN_W, 209);
+
+        const ambientShadow = ctx.createRadialGradient(195, 794, 20, 195, 794, 190);
+        ambientShadow.addColorStop(0, 'rgba(132, 140, 151, .11)');
+        ambientShadow.addColorStop(.52, 'rgba(151, 158, 169, .055)');
+        ambientShadow.addColorStop(1, 'rgba(171, 177, 186, 0)');
+        ctx.fillStyle = ambientShadow;
+        ctx.fillRect(0, 650, DESIGN_W, 194);
+      }
+
+      function measureComposer(ctx) {
+        const text = state.composerText || '';
+        setMessageFont(ctx, 16);
+        const wrappedLines = text ? wrapText(ctx, text, 215) : [];
+        const lines = wrappedLines.slice(-6);
+        const height = text ? Math.max(41, lines.length * 21 + 18) : 41;
+        return { text, lines, height, y: 814 - height };
+      }
+
+      function drawComposer(ctx, layout = measureComposer(ctx)) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(22, 28, 36, .16)';
+        ctx.shadowBlur = 28;
+        ctx.shadowOffsetY = 7;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(48, 793.5, 20.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = '#09090a';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(48, 785.5);
+        ctx.lineTo(48, 801.5);
+        ctx.moveTo(40, 793.5);
+        ctx.lineTo(56, 793.5);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(22, 28, 36, .16)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 8;
+        fillRoundedRect(ctx, 80, layout.y, 282, layout.height, 20.5, '#fff');
+        ctx.restore();
+        strokeRoundedRect(ctx, 80, layout.y, 282, layout.height, 20.5, '#f1f1f3', .6);
+
+        if (layout.text) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(94, layout.y + 7, 224, layout.height - 14);
+          ctx.clip();
+          ctx.fillStyle = '#111';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          setMessageFont(ctx, 16);
+          const firstBaseline = getCenteredFirstBaseline(ctx, layout.lines.length, layout.y, layout.height, 21, 16);
+          layout.lines.forEach((line, index) => ctx.fillText(line, 99, firstBaseline + index * 21));
+          ctx.restore();
+
+          ctx.fillStyle = '#0A84FF';
+          ctx.beginPath();
+          ctx.arc(340, 793.5, 12.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(340, 800);
+          ctx.lineTo(340, 787.5);
+          ctx.moveTo(335.5, 792);
+          ctx.lineTo(340, 787.5);
+          ctx.lineTo(344.5, 792);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#c2c3c8';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          setMessageFont(ctx, 16);
+          const { ascent, descent } = getGlyphMetrics(ctx, 16);
+          ctx.fillText(state.language === 'zh' ? 'iMessage信息' : 'iMessage', 99, 793.5 + (ascent - descent) / 2);
+
+          ctx.strokeStyle = '#85898f';
+          ctx.lineWidth = 1.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(338, 789.5);
+          ctx.lineTo(338, 794.5);
+          ctx.quadraticCurveTo(338, 796.5, 340, 796.5);
+          ctx.quadraticCurveTo(342, 796.5, 342, 794.5);
+          ctx.lineTo(342, 789.5);
+          ctx.quadraticCurveTo(342, 787.5, 340, 787.5);
+          ctx.quadraticCurveTo(338, 787.5, 338, 789.5);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(336, 794);
+          ctx.quadraticCurveTo(336, 800, 340, 800);
+          ctx.quadraticCurveTo(344, 800, 344, 794);
+          ctx.moveTo(340, 800);
+          ctx.lineTo(340, 802.5);
+          ctx.moveTo(338, 802.5);
+          ctx.lineTo(342, 802.5);
+          ctx.stroke();
+        }
+      }
+
+      function renderToCanvas(targetCanvas, pixelWidth, pixelHeight) {
+        targetCanvas.width = pixelWidth;
+        targetCanvas.height = pixelHeight;
+        const ctx = targetCanvas.getContext('2d', { alpha: false });
+        ctx.setTransform(pixelWidth / DESIGN_W, 0, 0, pixelHeight / DESIGN_H, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+        drawHeader(ctx);
+        drawSeparator(ctx);
+        const composerLayout = measureComposer(ctx);
+        drawComposerBackdrop(ctx);
+        const overflow = drawMessages(ctx, Math.min(763, composerLayout.y - 10));
+        drawComposer(ctx, composerLayout);
+        return overflow;
+      }
+
+      function selectedSize() {
+        const [width, height] = $('#exportSize').value.split('x').map(Number);
+        return { width, height };
+      }
+
+      function renderPreview() {
+        const { width, height } = selectedSize();
+        const overflow = renderToCanvas(canvas, width, height);
+        $('#renderSize').textContent = `${width} × ${height} PNG`;
+        overflowWarning.textContent = overflow ? t('overflow') : '';
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function safeFilename(value) {
+        const cleaned = String(value).replace(/[\\/:*?"<>|]+/g, '-').trim();
+        return cleaned || 'Fake-Message';
+      }
+
+      async function exportPng() {
+        try {
+          await ensureMessageImagesLoaded();
+          renderPreview();
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              showToast(t('pngFailed'));
+              return;
+            }
+            downloadBlob(blob, `${safeFilename(state.contactName)}-Fake-Message.png`);
+            showToast(t('pngDone'));
+          }, 'image/png');
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : t('imageNotReady'));
+        }
+      }
+
+      function saveJson() {
+        const json = JSON.stringify(state, null, 2);
+        downloadBlob(new Blob([json], { type: 'application/json;charset=utf-8' }), `${safeFilename(state.contactName)}-conversation.json`);
+        showToast(t('jsonSaved'));
+      }
+
+      async function loadJsonFile(file) {
+        try {
+          const imported = sanitizeState(JSON.parse(await file.text()));
+          state = imported;
+          messageImageCache.clear();
+          syncTopFields();
+          renderMessageEditor();
+          changed();
+          showToast(t('jsonRestored'));
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : t('jsonInvalid'));
+        } finally {
+          $('#jsonFile').value = '';
+        }
+      }
+
+      function encodeState(value) {
+        const bytes = new TextEncoder().encode(JSON.stringify(value));
+        let binary = '';
+        bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      }
+
+      function decodeState(encoded) {
+        const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      }
+
+      function shortHash(value) {
+        let hash = 2166136261;
+        for (let index = 0; index < value.length; index += 1) {
+          hash ^= value.charCodeAt(index);
+          hash = Math.imul(hash, 16777619);
+        }
+        return (hash >>> 0).toString(36);
+      }
+
+      function importFromHash() {
+        const copyMatch = location.hash.match(/^#copy=([A-Za-z0-9_-]+)$/);
+        if (copyMatch) {
+          storageKey = `${BASE_STORAGE_KEY}-copy-${copyMatch[1]}`;
+          const savedCopy = loadAutosave();
+          if (savedCopy) {
+            state = savedCopy;
+            return true;
+          }
+          showToast(t('copyMissing'));
+          return false;
+        }
+        const match = location.hash.match(/^#conversation=([A-Za-z0-9_-]+)$/);
+        if (!match) return false;
+        try {
+          storageKey = `${BASE_STORAGE_KEY}-copy-${shortHash(match[1])}`;
+          const savedCopy = loadAutosave();
+          state = savedCopy || sanitizeState(decodeState(match[1]));
+          return true;
+        } catch (_) {
+          showToast(t('copyInvalid'));
+          return false;
+        }
+      }
+
+      function duplicatePage() {
+        const baseUrl = location.href.split('#')[0];
+        let duplicateUrl;
+        try {
+          const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+          localStorage.setItem(`${BASE_STORAGE_KEY}-copy-${token}`, JSON.stringify(state));
+          duplicateUrl = `${baseUrl}#copy=${token}`;
+        } catch (_) {
+          const encoded = encodeState(state);
+          if (encoded.length > 100000) {
+            showToast(t('copyTooLarge'));
+            return;
+          }
+          duplicateUrl = `${baseUrl}#conversation=${encoded}`;
+        }
+        const newWindow = window.open(duplicateUrl, '_blank');
+        if (newWindow) {
+          newWindow.opener = null;
+          showToast(t('copied'));
+        } else {
+          showToast(t('popupBlocked'));
+        }
+      }
+
+      function readImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.addEventListener('load', () => resolve(String(reader.result || '')));
+          reader.addEventListener('error', () => reject(new Error(t('fileReadFailed'))));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function decodeImage(source) {
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.addEventListener('load', () => resolve(image));
+          image.addEventListener('error', () => reject(new Error(t('imageDecodeFailed'))));
+          image.src = source;
+        });
+      }
+
+      function canvasToBlob(canvasElement, type, quality) {
+        return new Promise((resolve) => canvasElement.toBlob(resolve, type, quality));
+      }
+
+      function blobToDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.addEventListener('load', () => resolve(String(reader.result || '')));
+          reader.addEventListener('error', () => reject(new Error(t('processedSaveFailed'))));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function decodeUploadImage(file) {
+        if ('createImageBitmap' in window) {
+          try {
+            return await createImageBitmap(file, { imageOrientation: 'from-image' });
+          } catch (_) { /* older browsers fall back to Image */ }
+        }
+        const source = await readImageFile(file);
+        return decodeImage(source);
+      }
+
+      async function compressImageFile(file) {
+        if (!/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type)) throw new Error(t('invalidImageType'));
+        if (file.size > 40 * 1024 * 1024) throw new Error(t('imageTooLarge'));
+
+        const sourceImage = await decodeUploadImage(file);
+        const sourceWidth = sourceImage.width || sourceImage.naturalWidth;
+        const sourceHeight = sourceImage.height || sourceImage.naturalHeight;
+        if (!sourceWidth || !sourceHeight) throw new Error(t('imageDimensions'));
+        const scale = Math.min(1, IMAGE_MESSAGE_SETTINGS.COMPRESSION_MAX_DIMENSION / Math.max(sourceWidth, sourceHeight));
+        const outputWidth = Math.max(1, Math.round(sourceWidth * scale));
+        const outputHeight = Math.max(1, Math.round(sourceHeight * scale));
+        const imageCanvas = document.createElement('canvas');
+        imageCanvas.width = outputWidth;
+        imageCanvas.height = outputHeight;
+        const imageContext = imageCanvas.getContext('2d');
+        imageContext.imageSmoothingEnabled = true;
+        imageContext.imageSmoothingQuality = 'high';
+        imageContext.drawImage(sourceImage, 0, 0, outputWidth, outputHeight);
+        if (typeof sourceImage.close === 'function') sourceImage.close();
+
+        let blob = await canvasToBlob(imageCanvas, 'image/webp', IMAGE_MESSAGE_SETTINGS.JPEG_WEBP_QUALITY);
+        if (!blob) blob = await canvasToBlob(imageCanvas, 'image/jpeg', IMAGE_MESSAGE_SETTINGS.JPEG_WEBP_QUALITY);
+        if (!blob) throw new Error(t('imageCompressFailed'));
+        return {
+          imageData: await blobToDataUrl(blob),
+          imageName: file.name.slice(0, 160) || '图片',
+          width: outputWidth,
+          height: outputHeight
+        };
+      }
+
+      async function setAvatarFromFile(file) {
+        if (!/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type)) throw new Error(t('invalidImageType'));
+        if (file.size > 20 * 1024 * 1024) throw new Error(t('avatarTooLarge'));
+
+        const sourceImage = await decodeImage(await readImageFile(file));
+        const avatarCanvas = document.createElement('canvas');
+        const avatarSize = 256;
+        avatarCanvas.width = avatarSize;
+        avatarCanvas.height = avatarSize;
+        const avatarContext = avatarCanvas.getContext('2d', { alpha: false });
+        const sourceSize = Math.min(sourceImage.naturalWidth, sourceImage.naturalHeight);
+        const sourceX = (sourceImage.naturalWidth - sourceSize) / 2;
+        const sourceY = (sourceImage.naturalHeight - sourceSize) / 2;
+        avatarContext.fillStyle = '#fff';
+        avatarContext.fillRect(0, 0, avatarSize, avatarSize);
+        avatarContext.imageSmoothingEnabled = true;
+        avatarContext.imageSmoothingQuality = 'high';
+        avatarContext.drawImage(sourceImage, sourceX, sourceY, sourceSize, sourceSize, 0, 0, avatarSize, avatarSize);
+
+        state.avatarImage = avatarCanvas.toDataURL('image/jpeg', .9);
+        state.avatarFileName = file.name;
+        syncAvatarImage();
+        changed();
+      }
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        toastElement.textContent = message;
+        toastElement.classList.add('show');
+        toastTimer = window.setTimeout(() => toastElement.classList.remove('show'), 2600);
+      }
+
+      $('#contactName').addEventListener('input', (event) => { state.contactName = event.target.value; changed(); });
+      $('#statusTime').addEventListener('input', (event) => { state.statusTime = event.target.value; changed(); });
+      $('#avatarFile').addEventListener('change', async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          await setAvatarFromFile(file);
+          showToast(t('avatarUpdated'));
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : t('avatarFailed'));
+        } finally {
+          event.target.value = '';
+        }
+      });
+      $('#removeAvatar').addEventListener('click', () => {
+        state.avatarImage = '';
+        state.avatarFileName = '';
+        syncAvatarImage();
+        changed();
+        showToast(t('avatarRemoved'));
+      });
+      $('#networkType').addEventListener('change', (event) => { state.network = event.target.value === 'wifi' ? 'wifi' : '5G'; changed(); });
+      $('#batteryLevel').addEventListener('input', (event) => {
+        state.battery = Number(event.target.value);
+        $('#batteryValue').value = `${state.battery}%`;
+        changed();
+      });
+      $('#displayLanguage').addEventListener('change', (event) => changeLanguage(event.target.value));
+      $('#normalizeTopTime').addEventListener('click', normalizeTopSeparator);
+      $('#timeSeparator').addEventListener('input', (event) => {
+        state.timeSeparator = event.target.value;
+        state.timeSeparatorSystem = false;
+        changed();
+      });
+      $('#composerText').addEventListener('input', (event) => { state.composerText = event.target.value; changed(); });
+      $('#deliveryStatus').addEventListener('change', (event) => {
+        state.deliveryStatus = event.target.value === 'read' || event.target.value === 'delivered' ? event.target.value : 'none';
+        changed();
+      });
+      $('#exportSize').addEventListener('change', renderPreview);
+      $('#addMessage').addEventListener('click', addMessage);
+      $('#addImageMessage').addEventListener('click', () => {
+        const input = $('#newImageMessageFile');
+        input.value = '';
+        input.click();
+      });
+      $('#newImageMessageFile').addEventListener('change', async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (file) await addImageMessage(file);
+        event.target.value = '';
+      });
+      $('#addTimeSeparator').addEventListener('click', addTimeSeparator);
+      $('#toggleTypingIndicator').addEventListener('click', toggleTypingIndicator);
+      $('#swapParticipants').addEventListener('click', swapParticipants);
+      $('#parseConversation').addEventListener('click', () => parseBulkConversation(true));
+      $('#bulkConversation').addEventListener('paste', () => {
+        setTimeout(() => parseBulkConversation(true), 0);
+      });
+      $('#exportPng').addEventListener('click', exportPng);
+      $('#resetAll').addEventListener('click', resetAll);
+      $('#saveJson').addEventListener('click', saveJson);
+      $('#loadJson').addEventListener('click', () => $('#jsonFile').click());
+      $('#jsonFile').addEventListener('change', (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (file) loadJsonFile(file);
+      });
+      $('#duplicatePage').addEventListener('click', duplicatePage);
+
+      importFromHash();
+      changeLanguage(state.language);
+      renderPreview();
+      autosave();
+    })();
+  </script>
+</body>
+</html>
