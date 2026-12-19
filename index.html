@@ -32,7 +32,7 @@
         var(--page);
     }
 
-    button, input, select, textarea { font: inherit; }
+    button, input, select, textarea { : inherit; }
 
     button, select, input[type="range"] { cursor: pointer; }
 
@@ -62,15 +62,15 @@
     .eyebrow {
       margin: 0 0 7px;
       color: var(--blue-dark);
-      font-size: 12px;
-      font-weight: 800;
+      -size: 12px;
+      -weight: 800;
       letter-spacing: .14em;
       text-transform: uppercase;
     }
 
     h1 {
       margin: 0;
-      font-size: clamp(25px, 3vw, 38px);
+      -size: clamp(25px, 3vw, 38px);
       line-height: 1.08;
       letter-spacing: -.035em;
     }
@@ -79,7 +79,7 @@
       max-width: 720px;
       margin: 9px 0 0;
       color: var(--muted);
-      font-size: 14px;
+      -size: 14px;
       line-height: 1.55;
     }
 
@@ -93,8 +93,8 @@
       border-radius: 999px;
       color: #4d5967;
       background: rgba(255, 255, 255, .76);
-      font-size: 12px;
-      font-weight: 750;
+      -size: 12px;
+      -weight: 750;
       box-shadow: 0 7px 22px rgba(45, 61, 82, .06);
     }
 
@@ -141,14 +141,14 @@
     h2, h3 { margin: 0; }
 
     h2 {
-      font-size: 16px;
+      -size: 16px;
       letter-spacing: -.015em;
     }
 
     .section-note {
       margin: 4px 0 0;
       color: var(--muted);
-      font-size: 12px;
+      -size: 12px;
       line-height: 1.45;
     }
 
@@ -171,14 +171,14 @@
     .field-example {
       margin: 0;
       color: #9aa2ad;
-      font-size: 12px;
+      -size: 12px;
       line-height: 1.45;
     }
 
     label, .field-label {
       color: #4d5866;
-      font-size: 12px;
-      font-weight: 760;
+      -size: 12px;
+      -weight: 760;
     }
 
     input[type="text"], select, textarea {
@@ -201,8 +201,8 @@
 
     .bulk-textarea {
       min-height: 172px;
-      font-family: "Source Han Sans CN";
-      font-size: 13px;
+      -family: "Source Han Sans CN";
+      -size: 13px;
     }
 
     input[type="text"]:focus, select:focus, textarea:focus {
@@ -233,7 +233,7 @@
       flex: 1;
       overflow: hidden;
       color: var(--muted);
-      font-size: 12px;
+      -size: 12px;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -242,10 +242,10 @@
 
     .battery-value {
       color: #586474;
-      font-variant-numeric: tabular-nums;
+      -variant-numeric: tabular-nums;
       text-align: right;
-      font-size: 12px;
-      font-weight: 700;
+      -size: 12px;
+      -weight: 700;
     }
 
     .messages-list { display: grid; gap: 12px; }
@@ -290,7 +290,7 @@
     .image-message-name {
       overflow: hidden;
       color: #596576;
-      font-size: 12px;
+      -size: 12px;
       line-height: 1.35;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -307,7 +307,7 @@
     }
 
     html[lang="en"] .sender-select {
-      font-size: 13px;
+      -size: 13px;
       letter-spacing: -.2px;
     }
 
@@ -320,8 +320,8 @@
       border-radius: 10px;
       color: #626c79;
       background: #fff;
-      font-size: 11px;
-      font-weight: 800;
+      -size: 11px;
+      -weight: 800;
       text-transform: uppercase;
     }
 
@@ -342,8 +342,8 @@
       border-radius: 9px;
       color: #536071;
       background: #fff;
-      font-size: 14px;
-      font-weight: 800;
+      -size: 14px;
+      -weight: 800;
       line-height: 1;
     }
 
@@ -362,8 +362,8 @@
       border-radius: 11px;
       color: #384454;
       background: #fff;
-      font-size: 13px;
-      font-weight: 760;
+      -size: 13px;
+      -weight: 760;
       line-height: 1.2;
     }
 
@@ -437,18 +437,18 @@
       gap: 16px;
       margin-top: 13px;
       color: var(--muted);
-      font-size: 12px;
+      -size: 12px;
       line-height: 1.4;
     }
 
     .overflow-warning {
       color: #9f5a00;
-      font-weight: 700;
+      -weight: 700;
       text-align: right;
     }
 
-    details { color: #4f5b6a; font-size: 13px; line-height: 1.6; }
-    summary { cursor: pointer; color: #283444; font-weight: 760; }
+    details { color: #4f5b6a; -size: 13px; line-height: 1.6; }
+    summary { cursor: pointer; color: #283444; -weight: 760; }
     details ol { margin: 13px 0 0; padding-left: 20px; }
     details li + li { margin-top: 5px; }
 
@@ -458,7 +458,7 @@
       border-radius: 10px;
       color: #536071;
       background: #f3f6f9;
-      font-size: 11px;
+      -size: 11px;
       line-height: 1.5;
     }
 
@@ -473,8 +473,8 @@
       color: #fff;
       background: rgba(26, 33, 43, .94);
       box-shadow: 0 14px 34px rgba(0, 0, 0, .22);
-      font-size: 13px;
-      font-weight: 680;
+      -size: 13px;
+      -weight: 680;
       opacity: 0;
       pointer-events: none;
       transform: translate(-50%, 12px);
@@ -1564,13 +1564,13 @@
         ctx.stroke();
       }
 
-      function setFont(ctx, weight, size) {
-        ctx.font = `${weight} ${size}px "Source Han Sans CN"`;
+      function set(ctx, weight, size) {
+        ctx. = `${weight} ${size}px "Source Han Sans CN"`;
         ctx.letterSpacing = '0px';
       }
 
-      function setMessageFont(ctx, size) {
-        ctx.font = `300 ${size}px "Source Han Sans CN"`;
+      function setMessage(ctx, size) {
+        ctx. = `300 ${size}px "Source Han Sans CN"`;
         ctx.letterSpacing = '0.21px';
       }
 
@@ -1578,9 +1578,9 @@
         return /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(String(value));
       }
 
-      function setContactNameFont(ctx, weight, size, value) {
+      function setContactName(ctx, weight, size, value) {
         if (containsEmoji(value)) {
-          ctx.font = `${size}px "Source Han Sans CN"`;
+          ctx. = `${size}px "Source Han Sans CN"`;
           ctx.letterSpacing = '0px';
         } else {
           setFont(ctx, weight, size);
